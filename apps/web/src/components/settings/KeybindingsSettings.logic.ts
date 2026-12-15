@@ -29,6 +29,7 @@ import {
 } from "../../keybindings";
 import { getKeyboardLayoutMap } from "../../keyboardLayout";
 import { isMacPlatform } from "../../lib/utils";
+import { focusLabels } from "../../lib/workspaceDestinations";
 import { METRIC_OPTIONS, WINDOW_OPTIONS } from "../usage/usageShortcuts";
 
 // Rank every usage command; mixing rank and alphabetical comparisons makes order input-dependent.
@@ -553,6 +554,7 @@ export function buildKeybindingCommandOptions(
 }
 
 const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
+  ...focusLabels,
   "workspace.focusNext": msg("Focus Next Workspace Area"),
   "workspace.focusPrevious": msg("Focus Previous Workspace Area"),
   "composer.sendAlternate": msg("Composer: Opposite Queue or Steer Action"),

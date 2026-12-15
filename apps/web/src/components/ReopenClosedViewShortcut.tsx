@@ -68,6 +68,10 @@ declare module "@tanstack/react-router" {
 
 const PREVIEW_FORWARDED_COMMANDS = [
   "workspace.focusNext",
+  "workspace.focusSidebar",
+  "workspace.focusComposer",
+  "workspace.focusConversation",
+  "workspace.focusPanel",
   "workspace.focusPrevious",
   "sidebar.toggle",
   "rightPanel.toggle",

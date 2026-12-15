@@ -34,7 +34,11 @@ import {
   useRightPanelStore,
   withPullRequestUrlHost,
 } from "../../rightPanelStore";
-import { requestWorkspaceContentFocus, requestWorkspaceFocus } from "../../lib/workspaceFocus";
+import {
+  onWorkspaceReveal,
+  requestWorkspaceContentFocus,
+  requestWorkspaceFocus,
+} from "../../lib/workspaceFocus";
 import { setActivePreviewTab } from "../../previewStateStore";
 import { isBrowserSettingsReadError } from "../../browser/openFileInPreview";
 import { addBrowserSurface } from "../preview/addBrowserSurface";
@@ -325,6 +329,33 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().setMaximized(activeThreadRef, !rightPanelMaximized);
   };
   const toggleRightPanelMaximizedStable = useStableCallback(toggleRightPanelMaximized);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- route the owning window's focus requests to its main chat
+  useEffect(
+    () =>
+      embedded
+        ? undefined
+        : onWorkspaceReveal(view.document, (area) => {
+            if (!activeThreadRef) return false;
+            if (area === "panel" && !rightPanelOpen) {
+              toggleRightPanelStable();
+              return true;
+            }
+            if ((area === "composer" || area === "conversation") && rightPanelMaximized) {
+              toggleRightPanelMaximizedStable();
+              return true;
+            }
+            return false;
+          }),
+    [
+      embedded,
+      view,
+      activeThreadRef,
+      rightPanelOpen,
+      rightPanelMaximized,
+      toggleRightPanelStable,
+      toggleRightPanelMaximizedStable,
+    ],
+  );
   const moveRightPanelSurfaces = (surfaceIds: readonly string[], targetId: string) => {
     if (activeThreadRef)
       useRightPanelStore.getState().moveSurfaces(activeThreadRef, surfaceIds, targetId);

@@ -1,10 +1,19 @@
 import type { AnyRouter } from "@tanstack/react-router";
+import type { WorkspaceMove } from "./workspaceDestinations";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { dismissContextMenu } from "../contextMenuFallback";
 import { useRightPanelStore } from "../rightPanelStore";
 import { threadPopoutWindow } from "../threadPopoutStore";
 
 const AREA_SELECTOR = "[data-workspace-area]";
+const panelSheets = new WeakMap<HTMLElement, () => void>();
+
+export function registerWorkspacePanelSheet(element: HTMLElement, close: () => void) {
+  panelSheets.set(element, close);
+  return () => {
+    panelSheets.delete(element);
+  };
+}
 // Excludes non-modal notifications and non-dialog popups; recovery focuses only open dialogs.
 const DIALOG_SELECTOR =
   '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"]:not([aria-modal="false"]), [aria-modal="true"], dialog[open]';
@@ -151,6 +160,20 @@ export function createWorkspaceFocusController(doc: Document) {
       !element.matches(":disabled") &&
       (!keepScroll || element === area || isInScrollView(element));
     const belongs = (element: HTMLElement) => workspaceArea(element) === area && usable(element);
+    if (!restore && area.dataset.workspaceArea === "sidebar") {
+      for (const selector of [
+        '[data-sidebar-row][aria-current="page"]',
+        "[data-sidebar-thread]",
+        "[data-sidebar-row]",
+      ]) {
+        for (const row of area.querySelectorAll<HTMLElement>(selector)) {
+          if (!belongs(row)) continue;
+          row.scrollIntoView({ block: "nearest" });
+          row.focus({ preventScroll: true });
+          if (doc.activeElement === row) return true;
+        }
+      }
+    }
     // A side chat's message input sits in its own area inside the panel. Opening the
     // panel focuses it, but F6 visits that area on its own, so it moves past it here.
     // A nested timeline stands in only for its own area, never ahead of that input.
@@ -245,7 +268,7 @@ export function createWorkspaceFocusController(doc: Document) {
     }
     return focusArea(area, restore, true, keepScroll);
   };
-  const move = (direction: 1 | -1, fromArea?: string, closingPalette = false) => {
+  const move = (direction: WorkspaceMove, fromArea?: string, closingPalette = false) => {
     // HTML context menus close on blur, unlike modal dialogs and Base UI popups.
     dismissContextMenu(false);
     // A palette closes before running its command. Other popups keep their focus boundary.
@@ -260,17 +283,38 @@ export function createWorkspaceFocusController(doc: Document) {
       doc.querySelectorAll<HTMLElement>(FOCUS_BOUNDARY_SELECTOR),
     ).filter((boundary) => boundary !== appModal);
     if (activePopup && !activePopup.closest(AREA_SELECTOR)) boundaries.push(activePopup);
+    const sheet =
+      typeof direction === "string" && !appModal
+        ? boundaries.find(
+            (element) => panelSheets.has(element) && isWorkspaceElementVisible(element),
+          )
+        : undefined;
     // A modal keeps focus wherever it is; any other popup only while it holds focus,
     // so hover popups and notifications never swallow the key.
     if (
       boundaries.some(
         (boundary) =>
+          boundary !== sheet &&
           !(closingPalette && boundary.closest("[data-command-palette]")) &&
           (boundary.matches('[aria-modal="true"]') || boundary.contains(doc.activeElement)) &&
           isWorkspaceElementVisible(boundary),
       )
     )
       return false;
+    if (typeof direction === "string") {
+      if (appModal) return false;
+      const restore = direction === "panel";
+      if (sheet && direction !== "panel") {
+        panelSheets.get(sheet)?.();
+        requestWorkspaceFocus({ area: direction, restore }, doc);
+        return true;
+      }
+      if (focus(direction, restore)) return true;
+      const reveal = new CustomEvent("workspace-reveal", { detail: direction, cancelable: true });
+      if (doc.dispatchEvent(reveal)) return false;
+      requestWorkspaceFocus({ area: direction, restore }, doc);
+      return true;
+    }
     const order = (area: HTMLElement) => Number(area.dataset.workspaceOrder);
     // Nested areas, like a side chat's in the panel, take their outer area's place in the cycle.
     const place = (area: HTMLElement): number => {
@@ -418,7 +462,7 @@ export function createWorkspaceFocusController(doc: Document) {
   doc.addEventListener("keydown", onUserInput, true);
 
   return {
-    move: (direction: 1 | -1, fromArea?: string, closingPalette = false) => {
+    move: (direction: WorkspaceMove, fromArea?: string, closingPalette = false) => {
       cancelRequest();
       return move(direction, fromArea, closingPalette);
     },
@@ -484,7 +528,11 @@ export function startWorkspaceFocusIn(doc: Document): () => void {
 }
 
 /** Moves to the next or previous visible area. `fromArea` overrides the focused area. */
-export function moveWorkspaceFocus(direction: 1 | -1, fromArea?: string, doc?: Document): boolean {
+export function moveWorkspaceFocus(
+  direction: WorkspaceMove,
+  fromArea?: string,
+  doc?: Document,
+): boolean {
   return controllerOf(doc)?.move(direction, fromArea) ?? false;
 }
 
@@ -500,8 +548,19 @@ export function requestWorkspaceContentFocus(doc?: Document) {
   requestWorkspaceFocus({ area: "content" }, doc);
 }
 
-let pendingPaletteDirection: 1 | -1 | undefined;
-export function queueWorkspaceFocusFromPalette(direction: 1 | -1) {
+export function onWorkspaceReveal(
+  doc: Document,
+  reveal: (area: Exclude<WorkspaceMove, number>) => boolean,
+) {
+  const listener = (event: Event) => {
+    if (event instanceof CustomEvent && reveal(event.detail)) event.preventDefault();
+  };
+  doc.addEventListener("workspace-reveal", listener);
+  return () => doc.removeEventListener("workspace-reveal", listener);
+}
+
+let pendingPaletteDirection: WorkspaceMove | undefined;
+export function queueWorkspaceFocusFromPalette(direction: WorkspaceMove) {
   pendingPaletteDirection = direction;
 }
 

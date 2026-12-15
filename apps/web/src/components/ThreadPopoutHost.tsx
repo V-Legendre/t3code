@@ -10,6 +10,7 @@ import { ShortcutSequenceHint } from "./ShortcutSequenceHint";
 import { ComposerHandleContext } from "../composerHandleContext";
 import { OwnerWindowContext } from "../lib/ownerWindow";
 import { moveWorkspaceFocus, startWorkspaceFocusIn } from "../lib/workspaceFocus";
+import { focusDestinations, type WorkspaceMove } from "../lib/workspaceDestinations";
 import { usePanelAnimationSettings } from "../panelAnimations";
 import type { AppRouter } from "../router";
 import {
@@ -98,7 +99,7 @@ function startPopoutWindow(view: Window): () => void {
     event.stopPropagation();
     dispatchPreviewAction("toggle-panel", view);
   };
-  const moveFocus = (direction: 1 | -1) => (event: KeyboardEvent) => {
+  const moveFocus = (direction: WorkspaceMove) => (event: KeyboardEvent) => {
     if (event.isComposing) return false;
     event.preventDefault();
     event.stopPropagation();
@@ -109,7 +110,15 @@ function startPopoutWindow(view: Window): () => void {
     registerCommands(commands, { view }),
     // Capture phase, so the key also leaves widgets that swallow keys, such as the terminal.
     registerCommands(
-      { "workspace.focusNext": moveFocus(1), "workspace.focusPrevious": moveFocus(-1) },
+      {
+        "workspace.focusNext": moveFocus(1),
+        "workspace.focusPrevious": moveFocus(-1),
+        ...Object.fromEntries(
+          focusDestinations
+            .filter(([, area]) => area !== "sidebar")
+            .map(([command, area]) => [command, moveFocus(area)]),
+        ),
+      },
       { view, capture: true },
     ),
   ];

@@ -120,3 +120,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 ## Desktop quit shortcut
 
 `Cmd+Q` (macOS) or `Ctrl+Q` (Windows/Linux) defaults to **Hold** mode: hold for 1.2 seconds or press twice within 500 ms. Change this in **Settings → General → Confirmations → Quit shortcut** to **Direct** or **Double press**. Quitting from the application menu always exits immediately.
+
+## Workspace focus
+
+Use F6 and Shift+F6 to cycle through visible areas. To jump directly, assign `workspace.focusSidebar`, `workspace.focusConversation`, `workspace.focusComposer`, or `workspace.focusPanel` in Settings → Keybindings. In a thread, focusing a collapsed sidebar or right panel opens it. Focusing the conversation or composer restores the chat when the right panel is maximized.

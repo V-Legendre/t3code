@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import "~/index.css";
 
 import { render } from "../../test/render";
+import { startWorkspaceFocusIn } from "../lib/workspaceFocus";
+import { RightPanelSheet } from "./RightPanelSheet";
+import { useState } from "react";
 import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
 import { __setClientSettingsForTests } from "../hooks/useSettings";
 
@@ -13,6 +16,8 @@ vi.mock(import("../state/server"), async (original) => {
   const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+b", command: "sidebar.toggle", when: "!terminalFocus" },
+    { key: "mod+ctrl+j", command: "workspace.focusComposer" },
+    { key: "mod+ctrl+l", command: "workspace.focusPanel" },
   ]);
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
 });
@@ -22,6 +27,61 @@ vi.mock(import("./Sidebar"), () => ({ default: (() => null) as never }));
 import { AppSidebarLayout } from "./AppSidebarLayout";
 
 describe("sidebar toggle shortcut", () => {
+  it("dismisses the narrow right panel before moving to the composer", async () => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    using cleanup = new DisposableStack();
+    cleanup.defer(startWorkspaceFocusIn(document));
+    function Layout() {
+      const [open, setOpen] = useState(true);
+      return (
+        <AppSidebarLayout>
+          <div data-workspace-area="composer">
+            <textarea data-workspace-focus-default aria-label="Message" />
+          </div>
+          <RightPanelSheet open={open} animationDurationMs={0} onClose={() => setOpen(false)}>
+            <button type="button">Open a surface</button>
+          </RightPanelSheet>
+        </AppSidebarLayout>
+      );
+    }
+    await using screen = await render(<Layout />);
+    await userEvent.click(page.getByRole("button", { name: "Open a surface" }));
+    await userEvent.keyboard("{Control>}{Meta>}j{/Meta}{/Control}");
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("textbox", { name: "Message" }).element(),
+      ),
+    );
+  });
+
+  it("moves between the composer and a terminal that consumes keydowns on Mac", async () => {
+    await page.viewport(1280, 800);
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    using cleanup = new DisposableStack();
+    cleanup.defer(startWorkspaceFocusIn(document));
+    await using screen = await render(
+      <AppSidebarLayout>
+        <div data-workspace-area="composer">
+          <textarea data-workspace-focus-default aria-label="Message" />
+        </div>
+        <div data-workspace-area="panel" data-terminal-owner="drawer">
+          <textarea
+            data-workspace-focus-default
+            aria-label="Shell"
+            onKeyDown={(e) => e.stopPropagation()}
+          />
+        </div>
+      </AppSidebarLayout>,
+    );
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    const shell = screen.getByRole("textbox", { name: "Shell" });
+    await userEvent.click(composer);
+    await userEvent.keyboard("{Control>}{Meta>}l{/Meta}{/Control}");
+    expect(document.activeElement).toBe(shell.element());
+    await userEvent.keyboard("{Control>}{Meta>}j{/Meta}{/Control}");
+    expect(document.activeElement).toBe(composer.element());
+  });
+
   it("leaves the key to a focused terminal when its rule excludes terminalFocus", async () => {
     await page.viewport(1280, 800);
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");

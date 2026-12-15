@@ -77,15 +77,36 @@ describe("workspace area focus", () => {
     expect(document.activeElement).toBe(sidebar.button);
   });
 
+  it("jumps past sidebar chrome to the current thread or the first available thread", () => {
+    using fixture = setup();
+    const sidebar = fixture.area("sidebar", 0);
+    const first = document.createElement("button");
+    first.dataset.sidebarRow = "first";
+    first.dataset.sidebarThread = "";
+    const current = first.cloneNode() as HTMLButtonElement;
+    current.dataset.sidebarRow = "second";
+    current.setAttribute("aria-current", "page");
+    sidebar.element.append(first, current);
+    sidebar.button.focus();
+    fixture.controller.move("sidebar");
+    expect(document.activeElement).toBe(current);
+    current.hidden = true;
+    fixture.controller.move("sidebar");
+    expect(document.activeElement).toBe(first);
+  });
+
   it("keeps focus inside a dialog or an open popup", () => {
     using fixture = setup();
     fixture.area("sidebar", 0);
     fixture.area("panel", 3);
     const dialog = fixture.append('<div role="dialog" tabindex="-1">Confirm</div>');
     dialog.focus();
+    expect(fixture.controller.move("sidebar")).toBe(false);
     expect(fixture.controller.move(1)).toBe(false);
     expect(document.activeElement).toBe(dialog);
     dialog.remove();
+    expect(fixture.controller.move("panel")).toBe(true);
+    expect(document.activeElement?.textContent).toBe("panel");
 
     const popup = fixture.append(
       '<div role="listbox" data-slot="select-popup"><button role="option">Choice</button></div>',

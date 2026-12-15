@@ -1,5 +1,6 @@
 import { T } from "gt-react";
 import { type ReactNode } from "react";
+import { registerWorkspacePanelSheet } from "../lib/workspaceFocus";
 
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "./ui/sheet";
 
@@ -22,6 +23,9 @@ export function RightPanelSheet(props: {
       }}
     >
       <SheetPopup
+        ref={(element) =>
+          element && props.open ? registerWorkspacePanelSheet(element, props.onClose) : undefined
+        }
         transitionDurationMs={props.animationDurationMs}
         side="right"
         showCloseButton={false}

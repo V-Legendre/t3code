@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { focusDestinations, focusLabels } from "../lib/workspaceDestinations";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
@@ -2099,6 +2100,18 @@ function OpenCommandPaletteDialog(props: {
     },
   });
 
+  for (const [command, area] of focusDestinations) {
+    if (area !== "sidebar" && !activeThread) continue;
+    actionItems.push({
+      kind: "action",
+      value: `action:workspace-focus:${area}`,
+      title: messages(focusLabels[command]),
+      searchTerms: ["navigation", "focus", area],
+      icon: <MonitorIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: command,
+      run: async () => queueWorkspaceFocusFromPalette(area),
+    });
+  }
   for (const direction of [1, -1] as const) {
     const title =
       direction === 1 ? gt`Focus Next Workspace Area` : gt`Focus Previous Workspace Area`;

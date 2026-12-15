@@ -1699,8 +1699,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         event.preventDefault();
         if (!input.isAutoRepeat) {
           if (
-            forwarded.command === "workspace.focusNext" ||
-            forwarded.command === "workspace.focusPrevious" ||
+            forwarded.command.startsWith("workspace.focus") ||
             forwarded.command === "preview.focusUrl" ||
             forwarded.command === "thread.copyReference"
           ) {

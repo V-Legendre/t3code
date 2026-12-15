@@ -10,7 +10,8 @@ import {
 } from "react";
 import { useLocation, useMatches, useRouter, type AnyRouter } from "@tanstack/react-router";
 
-import { moveWorkspaceFocus, workspaceAreaProps } from "../lib/workspaceFocus";
+import { moveWorkspaceFocus, workspaceAreaProps, onWorkspaceReveal } from "../lib/workspaceFocus";
+import { focusDestinations, type WorkspaceMove } from "../lib/workspaceDestinations";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { isElectron } from "../env";
 import {
@@ -178,7 +179,7 @@ function registerNavigationHistoryCommands(router: AnyRouter): () => void {
 
 // Capture phase, so F6 also leaves widgets that swallow keys, such as the terminal.
 function registerWorkspaceFocusCommands(router: AnyRouter): () => void {
-  const move = (direction: 1 | -1) => (event: KeyboardEvent) => {
+  const move = (direction: WorkspaceMove) => (event: KeyboardEvent) => {
     if (event.isComposing) return false;
     // Inside a dialog the move is refused, but the key is still consumed.
     event.preventDefault();
@@ -187,7 +188,11 @@ function registerWorkspaceFocusCommands(router: AnyRouter): () => void {
   };
   const disposers = [
     registerCommands(
-      { "workspace.focusNext": move(1), "workspace.focusPrevious": move(-1) },
+      {
+        "workspace.focusNext": move(1),
+        "workspace.focusPrevious": move(-1),
+        ...Object.fromEntries(focusDestinations.map(([command, area]) => [command, move(area)])),
+      },
       {
         capture: true,
         when: (event) => !isKeybindingCaptureTarget(event),
@@ -197,6 +202,9 @@ function registerWorkspaceFocusCommands(router: AnyRouter): () => void {
     // A focused desktop browser forwards the keys; its renderer focus is stale.
     registerMenuAction("workspace.focusNext", () => moveWorkspaceFocus(1, "panel")),
     registerMenuAction("workspace.focusPrevious", () => moveWorkspaceFocus(-1, "panel")),
+    ...focusDestinations.map(([command, area]) =>
+      registerMenuAction(command, () => moveWorkspaceFocus(area)),
+    ),
   ];
   return () => {
     for (const dispose of disposers) dispose();
@@ -323,7 +331,17 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const router = useRouter();
   const usagePageOpen = useLocation({ select: (location) => location.pathname === "/usage" });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, setOpen, isMobile } = useSidebar();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listen for focus requests while the sidebar can be revealed
+  useEffect(
+    () =>
+      onWorkspaceReveal(document, (area) => {
+        if (area !== "sidebar" || !showSidebar || isMobile) return false;
+        setOpen(true);
+        return true;
+      }),
+    [showSidebar, isMobile, setOpen],
+  );
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
