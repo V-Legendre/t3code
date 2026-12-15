@@ -197,7 +197,64 @@ function normalizeKeyToken(token: string): string {
   return token;
 }
 
+export function encodeKeybindingShortcut(shortcut: KeybindingShortcut): string {
+  const modifiers: string[] = [];
+  if (shortcut.modKey) modifiers.push("mod");
+  if (shortcut.metaKey) modifiers.push("meta");
+  if (shortcut.ctrlKey) modifiers.push("ctrl");
+  if (shortcut.altKey) modifiers.push("alt");
+  if (shortcut.shiftKey) modifiers.push("shift");
+  return [...modifiers, shortcut.key === " " ? "space" : shortcut.key].join("+");
+}
+
+const stepsByShortcut = new WeakMap<KeybindingShortcut, readonly KeybindingShortcut[]>();
+
+export function shortcutSteps(shortcut: KeybindingShortcut): readonly KeybindingShortcut[] {
+  const cached = stepsByShortcut.get(shortcut);
+  if (cached) return cached;
+  const steps =
+    shortcut.key !== " " && shortcut.key.includes(" ")
+      ? (parseSteps(shortcut.key) ?? [])
+      : [shortcut];
+  stepsByShortcut.set(shortcut, steps);
+  return steps;
+}
+
 export function parseKeybindingShortcut(value: string): KeybindingShortcut | null {
+  const steps = parseSteps(value);
+  if (!steps) return null;
+  if (steps.length === 1) return steps[0] ?? null;
+  const shortcut = {
+    key: steps.map(encodeKeybindingShortcut).join(" "),
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    modKey: false,
+  };
+  stepsByShortcut.set(shortcut, steps);
+  return shortcut;
+}
+
+function parseSteps(value: string): KeybindingShortcut[] | null {
+  const single = parseShortcutStep(value);
+  if (single) return [single];
+  if (!/\s/.test(value.trim())) return null;
+  const steps: KeybindingShortcut[] = [];
+  let pending = "";
+  for (const part of value.trim().split(/\s+/)) {
+    if (pending && !pending.endsWith("+") && !part.startsWith("+")) return null;
+    pending += part;
+    const step = parseShortcutStep(pending);
+    if (step) {
+      steps.push(step);
+      pending = "";
+    }
+  }
+  return pending || !steps.length ? null : steps;
+}
+
+function parseShortcutStep(value: string): KeybindingShortcut | null {
   const rawTokens = value
     .toLowerCase()
     .split("+")
@@ -543,10 +600,8 @@ function groupByShortcutModifiers(
 ): Map<string, Array<ResolvedKeybindingRule>> {
   const grouped = new Map<string, Array<ResolvedKeybindingRule>>();
   for (const binding of bindings) {
-    const modifiers = shortcutModifierKey(
-      resolveShortcutForComposerModifier(binding, composerRequiresModifier),
-      isMac,
-    );
+    const shortcut = resolveShortcutForComposerModifier(binding, composerRequiresModifier);
+    const modifiers = shortcutModifierKey(shortcutSteps(shortcut)[0] ?? shortcut, isMac);
     const entries = grouped.get(modifiers);
     if (entries) {
       entries.push(binding);

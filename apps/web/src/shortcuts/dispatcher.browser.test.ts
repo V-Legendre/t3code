@@ -1,5 +1,8 @@
 import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
+import { fakeTimers } from "../../test/render";
+import { installShortcutSequences } from "./sequences";
 
 import {
   dispatchMenuAction,
@@ -36,6 +39,65 @@ function press(key: string): KeyboardEvent {
 }
 
 describe("command dispatcher", () => {
+  it("waits for the longest active shortcut, cancels cleanly and falls back to the palette", () => {
+    using _clock = fakeTimers();
+    using stack = new DisposableStack();
+    const config = compileResolvedKeybindingsConfig([
+      { key: "ctrl+k", command: "commandPalette.toggle" },
+      { key: "ctrl+k a", command: "thread.archive" },
+      { key: "ctrl+k a g", command: "thread.assignGroup" },
+      { key: "ctrl+k a g", command: "thread.stop", when: "false" },
+      { key: "ctrl+k ctrl+p", command: "pullRequest.openList" },
+    ]);
+    const palette = vi.fn();
+    const archive = vi.fn();
+    const group = vi.fn();
+    const prs = vi.fn();
+    const hint = vi.fn();
+    stack.defer(installShortcutSequences(window, () => config, hint));
+    stack.defer(
+      registerCommands(
+        {
+          "commandPalette.toggle": palette,
+          "thread.archive": archive,
+          "thread.assignGroup": group,
+          "pullRequest.openList": prs,
+        },
+        { keybindings: () => config },
+      ),
+    );
+    const ctrl = (key: string) =>
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key, ctrlKey: true, cancelable: true, bubbles: true }),
+      );
+    expect(ctrl("k")).toBe(false);
+    expect(hint).toHaveBeenLastCalledWith(expect.objectContaining({ depth: 1 }));
+    expect(palette).not.toHaveBeenCalled();
+    press("a");
+    press("g");
+    expect(group).toHaveBeenCalledTimes(1);
+    expect(archive).not.toHaveBeenCalled();
+    expect(hint).toHaveBeenLastCalledWith(null);
+    ctrl("k");
+    press("Escape");
+    ctrl("k");
+    press("x");
+    ctrl("k");
+    window.dispatchEvent(new Event("blur"));
+    vi.advanceTimersByTime(1100);
+    expect(palette).not.toHaveBeenCalled();
+    ctrl("k");
+    ctrl("p");
+    expect(prs).toHaveBeenCalledTimes(1);
+    ctrl("k");
+    press("a");
+    vi.advanceTimersByTime(1100);
+    expect(archive).toHaveBeenCalledTimes(1);
+    ctrl("k");
+    vi.advanceTimersByTime(1100);
+    expect(palette).toHaveBeenCalledTimes(1);
+  });
+
   it("runs the newest scope's handler and nothing below it", () => {
     const global = vi.fn();
     const outer = vi.fn();

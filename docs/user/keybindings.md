@@ -64,6 +64,22 @@ Each rule requires `key` and `command`, plus an optional `when` condition. Proje
 
 Join modifiers and keys with `+` (`mod`, `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, `shift`).
 
+### Shortcut sequences
+
+In **Settings → Keybindings**, record each combination in order, then tab out of the field and save. In JSON, separate the steps with spaces:
+
+```json
+[
+  { "key": "mod+k a", "command": "thread.archive" },
+  { "key": "mod+k g", "command": "thread.assignGroup" },
+  { "key": "mod+k p", "command": "pullRequest.openList" }
+]
+```
+
+Press `Cmd+K` on macOS (`Ctrl+K` elsewhere), release it, then press a letter. A hint shows the available sequences. Repeat the modifier in the second step if you want to hold it, for example `mod+k mod+p`. Use `space` for the spacebar.
+
+When a shortcut also starts a longer sequence, wait one second to run the shorter command (here, opening the palette). Escape, an unmatched key, or a focus change cancels the sequence. Sequences stay out of terminals, previews, dialogs and ordinary text fields. In the message composer, start with Cmd or Ctrl.
+
 ### When conditions
 
 Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isMac`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
@@ -86,6 +102,9 @@ The last matching rule in `keybindings.json` wins, even across different command
 - `thread.popout` (desktop only) opens the thread in its own window or returns it to the main window. Enable **Settings → Labs → Thread pop-out windows** and assign a shortcut to use it.
 - `thread.regenerateTitle`: Regenerates the focused thread's title (unbound by default).
 - `thread.toggleRead` (unbound by default): Marks the focused thread's latest result read or unread.
+- `thread.archive` (unbound by default): Archives the open thread using your confirmation preference. It skips running threads and never archives a sidebar selection.
+- `thread.assignGroup` (unbound by default): With **Thread groups** enabled in Labs, opens the group picker for the sidebar selection or the open thread. Type to filter, use the arrow keys to choose a group, and press Enter to move the threads. Enter a new name and choose **Create group** to create one. Escape cancels.
+- `pullRequest.openList` (unbound by default): Opens the global pull request list with your saved filters, even without an open thread.
 - `chat.citeSelection`: Cites the text selected in an assistant message, like clicking **Cite** (unbound by default).
 - `thread.undo` (`mod+z`): Undoes recent sidebar actions (unpin, settle, snooze, archive, discard draft) within 5 seconds, including consecutive actions of the same kind.
 - `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages.

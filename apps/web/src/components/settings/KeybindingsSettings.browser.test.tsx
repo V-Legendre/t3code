@@ -69,7 +69,7 @@ it("unassigns a default shortcut and restores its condition when one is assigned
       });
       const save = screen.getByRole("button", { name: "Save" });
       await unassigned.click();
-      await userEvent.keyboard("{Control>}{Alt>}j{/Alt}{/Control}");
+      await userEvent.keyboard("{Control>}{Alt>}j{/Alt}{/Control}a");
       await expect.element(save).toBeVisible();
       await userEvent.keyboard("{Escape}");
       await expect.element(save).not.toBeInTheDocument();
@@ -100,11 +100,22 @@ it("finds a command with no shortcut in search and assigns one", async () => {
       await screen
         .getByRole("button", { name: "Edit shortcut for Chat: Cite Selection: Unassigned" })
         .click();
-      await userEvent.keyboard("{Control>}{Alt>}j{/Alt}{/Control}");
+      const field = screen.getByRole("textbox", { name: "Keybinding for Chat: Cite Selection" });
+      await userEvent.keyboard("{Shift>}k{/Shift}");
+      for (const flags of [{ repeat: true }, { isComposing: true }, { keyCode: 229 }]) {
+        field
+          .element()
+          .dispatchEvent(
+            new KeyboardEvent("keydown", { bubbles: true, key: "x", code: "KeyX", ...flags }),
+          );
+      }
+      await userEvent.keyboard("aa{Tab}");
+      await expect.element(field).not.toHaveFocus();
+      await expect.element(field).toHaveValue("shift+k → a → a");
       await screen.getByRole("button", { name: "Save" }).click();
       expect(mutate).toHaveBeenLastCalledWith({
         environmentId: "env",
-        input: { command: "chat.citeSelection", key: expect.any(String) },
+        input: { command: "chat.citeSelection", key: "shift+k a a" },
       });
     },
   );

@@ -305,8 +305,7 @@ import {
 } from "@t3tools/client-runtime/state/project-grouping";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
-import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
-import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
+import { workspacePages } from "../shortcuts/workspacePages";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
@@ -1802,6 +1801,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:open-thread-pull-requests",
+      shortcutCommand: "rightPanel.linkedItems",
       searchTerms: ["pull requests", "issues", "linked", "stack", "prs"],
       title: gt`Show linked items`,
       disabled:
@@ -1827,6 +1827,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:open-thread-subagents",
+      shortcutCommand: "rightPanel.subagents",
       searchTerms: ["subagents", "agents", "lineage", "delegated", "children", "panel"],
       title: gt`Show subagents`,
       disabled: !hasSubagents,
@@ -2001,6 +2002,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:pull-requests",
+      shortcutCommand: "pullRequest.openList",
       searchTerms: [
         ...new Set(
           sourceControlClients.definitions.flatMap((definition) => {
@@ -2020,7 +2022,7 @@ function OpenCommandPaletteDialog(props: {
       title: gt`Open pull requests`,
       icon: <PullRequestGlyph.pullRequest className={ITEM_ICON_CLASS} />,
       run: async () => {
-        await navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
+        await navigate(workspacePages["pullRequest.openList"]());
       },
     });
   }
@@ -2033,11 +2035,12 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:issues",
+      shortcutCommand: "navigation.issues",
       searchTerms: ["issues", "issue", "bugs", "tracker", "github", "triage"],
       title: gt`Open issues`,
       icon: <IssueGlyph.issue className={ITEM_ICON_CLASS} />,
       run: async () => {
-        await navigate({ to: "/issues", search: readIssueListPreferences() });
+        await navigate(workspacePages["navigation.issues"]());
       },
     });
   }
@@ -2074,11 +2077,12 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:workflows",
+      shortcutCommand: "navigation.workflows",
       searchTerms: ["workflows", "workflow", "runs", "automation", "definitions", "schedule"],
       title: gt`Open workflows`,
       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
-        await navigate({ to: "/workflows" });
+        await navigate(workspacePages["navigation.workflows"]());
       },
     });
   }
@@ -2114,11 +2118,12 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push({
     kind: "action",
     value: "action:settings",
+    shortcutCommand: "navigation.settings",
     searchTerms: ["settings", "preferences", "configuration", "keybindings"],
     title: gt`Open settings`,
     icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
-      await navigate({ to: "/settings" });
+      await navigate(workspacePages["navigation.settings"]());
     },
   });
 

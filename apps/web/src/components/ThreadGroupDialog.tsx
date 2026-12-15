@@ -8,14 +8,15 @@ import {
   listedThreadGroups,
 } from "@t3tools/client-runtime/state/thread-groups";
 import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
-import type { ThreadGroup } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, type ThreadGroup } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { T, useGT, useMessages } from "gt-react";
 import { ListTreeIcon } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useId, useState } from "react";
 import { create } from "zustand";
 
 import { readEnvironmentThreadGroupsEnabled, readThreadShells } from "../state/entities";
+import { readEnvironmentScope } from "../state/session";
 import { environmentThreadShells, threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { textDirection } from "../textDirection";
@@ -47,6 +48,20 @@ const useRequest = create<{ request: (Request & { key: string }) | null }>(() =>
 }));
 export function openThreadGroupDialog(request: Request) {
   useRequest.setState({ request: { ...request, key: randomUUID() } });
+}
+
+export function assignThreadGroup(threads: readonly Thread[]) {
+  if (
+    !threads.length ||
+    !threads.every(
+      ({ environmentId }) =>
+        readEnvironmentThreadGroupsEnabled(environmentId) &&
+        readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
+    )
+  )
+    return false;
+  openThreadGroupDialog({ kind: "add", threads });
+  return true;
 }
 
 export function ThreadGroupDialogHost() {
@@ -153,11 +168,21 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   const [busy, setBusy] = useState(false);
   const setGroups = useSetThreadGroups();
   const removing = request.kind === "dissolve";
+  const listId = useId();
+  const [activeId, setActiveId] = useState<ThreadGroup["id"] | null>(null);
+  const query = name.trim().toLowerCase();
+  const matches = groups.filter(
+    (group) =>
+      group.name.toLowerCase().includes(query) &&
+      request.threads.some((thread) => thread.group?.id !== group.id),
+  );
   // Match only offered groups so typing a name cannot silently reopen a settled group.
-  const namedGroup =
-    request.kind === "add"
-      ? groups.find((g) => g.name.toLowerCase() === name.trim().toLowerCase())
-      : undefined;
+  const namedGroup = groups.find((group) => group.name.toLowerCase() === query);
+  const activeGroup =
+    matches.find((group) => group.id === activeId) ??
+    (query
+      ? (matches.find((group) => group.name.toLowerCase() === query) ?? matches[0])
+      : undefined);
 
   const apply = async (target: ThreadGroup | null) => {
     setBusy(true);
@@ -228,40 +253,72 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
               </Suspense>
             ) : removing ? null : (
               <Input
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={matches.length > 0}
+                aria-controls={matches.length ? listId : undefined}
+                aria-activedescendant={activeGroup ? `${listId}-${activeGroup.id}` : undefined}
                 aria-label={gt`Group name`}
+                disabled={busy}
                 dir="auto"
                 autoFocus
                 placeholder={gt`Group name`}
                 value={name}
                 maxLength={80}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setActiveId(null);
+                }}
+                onKeyDown={(event) => {
+                  if (busy || event.nativeEvent.isComposing) return;
+                  if (event.key === "Enter" && activeGroup) {
+                    event.preventDefault();
+                    if (!event.repeat) void apply(activeGroup);
+                    return;
+                  }
+                  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                  if (!matches.length) return;
+                  event.preventDefault();
+                  const down = event.key === "ArrowDown";
+                  const index = activeGroup ? matches.indexOf(activeGroup) : down ? -1 : 0;
+                  const next = matches[(index + (down ? 1 : -1) + matches.length) % matches.length];
+                  if (next) setActiveId(next.id);
+                }}
               />
             )}
-            {request.kind === "add" && groups.length > 0 ? (
-              <div className="mt-3 flex flex-col">
-                {groups
-                  .filter(
-                    (g) =>
-                      request.threads.some((t) => t.group?.id !== g.id) &&
-                      g.name.toLowerCase().includes(name.trim().toLowerCase()),
-                  )
-                  .map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void apply(g)}
-                      className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent"
-                    >
-                      <ThreadGroupIcon
-                        icon={g.icon}
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                      <span className="truncate" dir={textDirection(g.name)}>
-                        {g.name}
-                      </span>
-                    </button>
-                  ))}
+            {matches.length > 0 ? (
+              <div
+                id={listId}
+                role="listbox"
+                aria-label={title}
+                className="mt-3 flex max-h-64 flex-col overflow-y-auto"
+              >
+                {matches.map((g) => (
+                  <button
+                    key={g.id}
+                    id={`${listId}-${g.id}`}
+                    role="option"
+                    aria-selected={g === activeGroup}
+                    tabIndex={-1}
+                    ref={
+                      g === activeGroup
+                        ? (node) => node?.scrollIntoView({ block: "nearest" })
+                        : undefined
+                    }
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void apply(g)}
+                    className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent aria-selected:bg-accent"
+                  >
+                    <ThreadGroupIcon
+                      icon={g.icon}
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
+                    <span className="truncate" dir={textDirection(g.name)}>
+                      {g.name}
+                    </span>
+                  </button>
+                ))}
               </div>
             ) : null}
           </DialogPanel>

@@ -11,11 +11,35 @@ import {
   DEFAULT_RESOLVED_KEYBINDINGS,
   KEYBINDINGS_DEFAULTS_DIGEST,
   compileResolvedKeybindingsConfig,
+  encodeKeybindingShortcut,
   extractKeybindingOverrides,
   matchesKeybindingShortcut,
   mergeWithDefaultKeybindings,
+  parseKeybindingShortcut,
   resolveShortcutForComposerModifier,
+  shortcutSteps,
 } from "./keybindings.ts";
+
+describe("shortcut sequences", () => {
+  it("round-trips canonical steps after transmission without outer modifiers", () => {
+    const shortcut = parseKeybindingShortcut(" Mod + K   cmd + + space Esc ");
+    expect(shortcut).toEqual({
+      key: "mod+k meta++ space escape",
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      shiftKey: false,
+      modKey: false,
+    });
+    if (!shortcut) throw new Error("Expected a sequence");
+    const received = structuredClone(shortcut);
+    const steps = shortcutSteps(received);
+    expect(steps).toBe(shortcutSteps(received));
+    expect(steps).toEqual(["mod+k", "meta++", "space", "escape"].map(parseKeybindingShortcut));
+    expect(parseKeybindingShortcut(encodeKeybindingShortcut(received))).toEqual(shortcut);
+    expect(parseKeybindingShortcut("mod+k ctrl+")).toBeNull();
+  });
+});
 
 describe("KEYBINDINGS_DEFAULTS_DIGEST", () => {
   it("computes a stable deterministic hex digest that changes when defaults change", () => {

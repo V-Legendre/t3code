@@ -52,7 +52,7 @@ const readKeybindingsConfig = (configPath: string) =>
 
 it.layer(NodeServices.layer)("keybindings", (it) => {
   it.effect("parses shortcuts including plus key", () =>
-    Effect.sync(() => {
+    Effect.gen(function* () {
       assert.deepEqual(SharedKeybindings.parseKeybindingShortcut("mod+j"), {
         key: "j",
         metaKey: false,
@@ -78,6 +78,13 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
         modKey: true,
       });
       assert.strictEqual(SharedKeybindings.parseKeybindingShortcut("mod+space")?.key, " ");
+      const codec = Keybindings.ResolvedKeybindingFromConfig;
+      const resolved = yield* Schema.decodeEffect(codec)({
+        key: "mod + K a",
+        command: "terminal.split",
+      });
+      const encoded = yield* Schema.encodeEffect(codec)(resolved);
+      assert.strictEqual(encoded.key, "mod+k a");
     }),
   );
 

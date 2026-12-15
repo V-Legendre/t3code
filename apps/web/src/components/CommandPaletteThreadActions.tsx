@@ -80,9 +80,11 @@ export function useCommandPaletteThreadActions(input: {
 
   const toPaletteItem = (
     item: ContextMenuItem<ThreadActionMenuId>,
+    nested = false,
   ): CommandPaletteActionItem | CommandPaletteSubmenuItem | null => {
     if (SKIPPED.has(item.id)) return null;
     const Icon = item.icon ? ICONS[item.icon] : undefined;
+    const shortcutCommand = nested ? undefined : THREAD_ACTION_SHORTCUTS[item.id];
     const shared = {
       value: `thread-action:${item.id}`,
       searchTerms: [...(SEARCH_TERMS[item.id] ?? [])],
@@ -90,11 +92,12 @@ export function useCommandPaletteThreadActions(input: {
       icon: Icon ? <Icon className={ITEM_ICON_CLASS} /> : null,
       ...(item.detail ? { description: item.detail } : {}),
       ...(item.disabled ? { disabled: true } : {}),
+      ...(shortcutCommand ? { shortcutCommand } : {}),
     };
     if (item.children) {
       // Palette search lists children directly, so they inherit the parent's disabled state.
       const children = item.children.flatMap(
-        (child) => toPaletteItem(item.disabled ? { ...child, disabled: true } : child) ?? [],
+        (child) => toPaletteItem(item.disabled ? { ...child, disabled: true } : child, true) ?? [],
       );
       if (children.length === 0) return null;
       return {
@@ -104,11 +107,9 @@ export function useCommandPaletteThreadActions(input: {
         groups: [{ value: shared.value, label: item.label, items: children }],
       };
     }
-    const shortcutCommand = THREAD_ACTION_SHORTCUTS[item.id];
     return {
       ...shared,
       kind: "action",
-      ...(shortcutCommand ? { shortcutCommand } : {}),
       ...(item.checked !== undefined ? { checked: item.checked } : {}),
       ...(item.checked
         ? {

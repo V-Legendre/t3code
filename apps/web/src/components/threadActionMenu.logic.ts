@@ -204,23 +204,27 @@ export function buildGroupMenuItems(
   state: {
     readonly grouped: boolean;
     readonly groups: ReadonlyArray<ThreadGroup>;
+    readonly shortcutLabel?: string | null;
     readonly disabled?: boolean;
   },
   resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<GroupMenuId>> {
   const { grouped, groups } = state;
   const lock = state.disabled ? { disabled: true } : {};
+  const shortcut = state.shortcutLabel ? { detail: state.shortcutLabel } : {};
   return [
     groups.length === 0
       ? {
           id: "group",
           label: grouped ? resolve(msg("Move to group…")) : resolve(msg("Add to group…")),
+          ...shortcut,
           icon: "list-tree",
           ...lock,
         }
       : {
           id: "groups",
           label: grouped ? resolve(msg("Move to group")) : resolve(msg("Add to group")),
+          ...shortcut,
           icon: "list-tree",
           ...lock,
           children: [
@@ -248,6 +252,9 @@ export function buildGroupMenuItems(
 /** Thread actions whose keyboard shortcut runs the same action on the open thread. */
 export const THREAD_ACTION_SHORTCUTS: Partial<Record<ThreadActionMenuId, KeybindingCommand>> = {
   popout: "thread.popout",
+  archive: "thread.archive",
+  groups: "thread.assignGroup",
+  group: "thread.assignGroup",
   settle: "thread.settle",
   unsettle: "thread.settle",
   pin: "thread.pin",
@@ -261,6 +268,9 @@ function withShortcutDetails(
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   if (!shortcutLabel) return items;
   return items.map((item) => {
+    if (item.id === "organize" && item.children) {
+      return { ...item, children: withShortcutDetails(item.children, shortcutLabel) };
+    }
     const command = THREAD_ACTION_SHORTCUTS[item.id];
     const label = command ? shortcutLabel(command) : null;
     return label ? { ...item, detail: label } : item;

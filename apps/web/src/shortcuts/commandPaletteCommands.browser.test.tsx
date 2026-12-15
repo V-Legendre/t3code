@@ -6,6 +6,7 @@ import { render } from "../../test/render";
 import { useCommandPaletteMount, useCommandPaletteStore } from "../commandPaletteStore";
 import { useThemeEditorStore } from "../components/settings/themeEditorStore";
 import { installCommandPaletteCommands } from "./commandPaletteCommands";
+import { installShortcutSequences } from "./sequences";
 
 const keybindings = compileResolvedKeybindingsConfig([
   { key: "mod+k", command: "commandPalette.toggle" },
@@ -24,6 +25,30 @@ function setup() {
 }
 
 describe("command palette shortcuts", () => {
+  it("opens keybindings from a Mac sequence without triggering the palette prefix", async () => {
+    setup();
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const config = compileResolvedKeybindingsConfig([
+      { key: "mod+k", command: "commandPalette.toggle" },
+      { key: "mod+k b", command: "navigation.keybindings" },
+    ]);
+    await using screen = await render(<MountedPalette />, { router: "/" });
+    using commands = new DisposableStack();
+    commands.defer(
+      installShortcutSequences(
+        window,
+        () => config,
+        () => {},
+      ),
+    );
+    commands.defer(installCommandPaletteCommands(screen.router!, { keybindings: () => config }));
+    await userEvent.keyboard("{Meta>}k{/Meta}b");
+    await vi.waitFor(() =>
+      expect(screen.router!.state.location.pathname).toBe("/settings/keybindings"),
+    );
+    expect(useCommandPaletteStore.getState().open).toBe(false);
+  });
+
   it("open the palette while it is mounted, keep it open on repeat, and it closes when it unmounts", async () => {
     setup();
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");

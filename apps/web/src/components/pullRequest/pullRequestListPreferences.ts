@@ -123,6 +123,10 @@ export function readPullRequestListPreferences(
   }
 }
 
+export function pullRequestListLocation() {
+  return { to: "/pull-requests", search: readPullRequestListPreferences() } as const;
+}
+
 export function writePullRequestListPreferences(
   preferences: PullRequestListPreferences,
   storage?: PreferenceStorage,

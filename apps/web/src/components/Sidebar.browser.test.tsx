@@ -1,4 +1,8 @@
 import appCss from "../index.css?inline";
+import { RegistryContext } from "@effect/atom-react";
+import { AtomRegistry } from "effect/reactivity";
+import { environmentThreadShells } from "../state/threads";
+import { ThreadGroupDialogHost, openThreadGroupDialog } from "./ThreadGroupDialog";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -230,6 +234,45 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
     title: `Thread ${index}`,
   });
 }
+
+it("moves the entire selection to the highlighted group instead of creating the search text", async () => {
+  const projectId = project("web").id;
+  const selection = [threadShell(projectId, 0), threadShell(projectId, 1)];
+  const groups = [
+    { id: "aws", name: "Infra AWS" },
+    { id: "cdn", name: "Infra CDN" },
+  ];
+  const threads = groups.map((group, i) => ({ ...threadShell(projectId, i + 2), group }));
+  using _shells = vi
+    .spyOn(environmentThreadShells.threadShellsAtom, "read")
+    .mockReturnValue(threads);
+  using stack = new DisposableStack();
+  const setGroup = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+  const registry = AtomRegistry.make();
+  stack.defer(() => registry.dispose());
+  vi.mocked(useOrchestrationCommand).mockReturnValue(setGroup);
+  stack.defer(() => vi.mocked(useOrchestrationCommand).mockReset());
+  await using _screen = await render(
+    <RegistryContext value={registry}>
+      <ThreadGroupDialogHost />
+    </RegistryContext>,
+  );
+  openThreadGroupDialog({ kind: "add", threads: selection });
+  const input = page.getByRole("combobox", { name: "Group name" });
+  await expect.element(input).toHaveFocus();
+  await userEvent.keyboard("infra{ArrowDown}");
+  await expect
+    .element(page.getByRole("option", { name: "Infra CDN" }))
+    .toHaveAttribute("aria-selected", "true");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(setGroup).toHaveBeenCalledTimes(2));
+  for (const thread of selection) {
+    expect(setGroup).toHaveBeenCalledWith({
+      environmentId: thread.environmentId,
+      input: { threadId: thread.id, group: groups[1], expectedGroup: null },
+    });
+  }
+});
 
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads

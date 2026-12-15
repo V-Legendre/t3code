@@ -22,6 +22,7 @@ import {
   type ShortcutModifierStateLike,
   type ShortcutKeyboardLayoutMap,
   shiftedBracketKey,
+  shortcutSteps,
   shortcutKeyFromEvent as sharedShortcutKeyFromEvent,
 } from "@t3tools/shared/keybindings";
 import { isElectron } from "./env";
@@ -114,7 +115,7 @@ function evaluateWhenNode(node: KeybindingWhenNode, context: ShortcutMatchContex
   }
 }
 
-function matchesWhenClause(
+export function matchesWhenClause(
   whenAst: KeybindingWhenNode | undefined,
   context: ShortcutMatchContext,
 ): boolean {
@@ -126,6 +127,9 @@ export function shortcutConflictKey(
   shortcut: KeybindingShortcut,
   platform = navigator.platform,
 ): string {
+  const steps = shortcutSteps(shortcut);
+  if (steps.length > 1)
+    return JSON.stringify(steps.map((step) => shortcutConflictKey(step, platform)));
   const useMetaForMod = isMacPlatform(platform);
   const metaKey = shortcut.metaKey || (shortcut.modKey && useMetaForMod);
   const ctrlKey = shortcut.ctrlKey || (shortcut.modKey && !useMetaForMod);
@@ -177,7 +181,11 @@ export function effectiveShortcutsForCommand(
     const binding = keybindings[index];
     if (!binding) continue;
     const key = binding.shortcut.key;
-    if (boundKeys === null ? key !== singleKey : !boundKeys.has(key)) continue;
+    if (
+      (boundKeys === null ? key !== singleKey : !boundKeys.has(key)) &&
+      shortcutSteps(binding.shortcut).length === 1
+    )
+      continue;
     if (!matchesWhenClause(binding.whenAst, context)) continue;
 
     const shortcut = shortcutForContext(binding, context);
@@ -370,6 +378,13 @@ export function formatShortcutKeyParts(
   shortcut: KeybindingShortcut,
   platform = navigator.platform,
 ): readonly string[] {
+  const steps = shortcutSteps(shortcut);
+  if (steps.length > 1) {
+    return steps.flatMap((step, index) => [
+      ...(index ? ["→"] : []),
+      ...formatShortcutKeyParts(step, platform),
+    ]);
+  }
   const useMetaForMod = isMacPlatform(platform);
   const showCtrl = shortcut.ctrlKey || (shortcut.modKey && !useMetaForMod);
   const showAlt = shortcut.altKey;
@@ -388,6 +403,8 @@ export function formatShortcutLabel(
   shortcut: KeybindingShortcut,
   platform = navigator.platform,
 ): string {
+  const steps = shortcutSteps(shortcut);
+  if (steps.length > 1) return steps.map((step) => formatShortcutLabel(step, platform)).join(" → ");
   const parts = formatShortcutKeyParts(shortcut, platform);
   return isMacPlatform(platform) ? parts.join("") : parts.join("+");
 }

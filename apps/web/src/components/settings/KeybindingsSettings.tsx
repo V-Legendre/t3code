@@ -111,9 +111,10 @@ function KeybindingPill({ shortcut }: { shortcut: KeybindingShortcut }) {
   const parts = formatShortcutKeyParts(shortcut);
   return (
     <KbdGroup>
-      {parts.map((part, index) => (
-        <Kbd key={index === parts.length - 1 ? "key" : part}>{part}</Kbd>
-      ))}
+      {parts.map((part, index) => {
+        const prefix = parts.slice(0, index + 1).join(" ");
+        return part === "→" ? <span key={prefix}>{part}</span> : <Kbd key={prefix}>{part}</Kbd>;
+      })}
     </KbdGroup>
   );
 }
@@ -725,7 +726,7 @@ function WhenExpressionBuilder({
 type KeybindingRowDraftState = {
   keyDraft: string;
   whenDraft: KeybindingWhenNode | undefined;
-  isRecording: boolean;
+  recording: "idle" | "waiting" | "captured";
   isWhenDraftValid: boolean;
 };
 
@@ -733,7 +734,7 @@ function createKeybindingRowDraft(row: KeybindingRow): KeybindingRowDraftState {
   return {
     keyDraft: row.key,
     whenDraft: row.binding?.whenAst,
-    isRecording: false,
+    recording: "idle",
     isWhenDraftValid: true,
   };
 }
@@ -760,6 +761,28 @@ function isBareEscape(event: KeyboardEvent<HTMLInputElement>) {
   );
 }
 
+function captureShortcut(
+  event: KeyboardEvent<HTMLInputElement>,
+  draft: KeybindingRowDraftState,
+  cancel: () => void,
+) {
+  if (event.key === "Tab" && draft.recording !== "waiting") return;
+  event.stopPropagation();
+  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (isBareEscape(event)) {
+    cancel();
+    return;
+  }
+  const step = keybindingFromKeyboardEvent(event.nativeEvent, navigator.platform, {
+    layoutCharacter: true,
+  });
+  if (!step) return;
+  const next = draft.recording === "captured" ? `${draft.keyDraft} ${step}` : step;
+  return next.length <= 64 ? next : undefined;
+}
+
 function useKeybindingRowEditor({
   row,
   allRows,
@@ -772,7 +795,7 @@ function useKeybindingRowEditor({
   const m = useMessages();
   const [draft, setDraft] = useReducer(keybindingRowDraftReducer, row, createKeybindingRowDraft);
   const pillRef = useRef<HTMLButtonElement>(null);
-  const { keyDraft, whenDraft, isRecording, isWhenDraftValid } = draft;
+  const { keyDraft, whenDraft, recording, isWhenDraftValid } = draft;
   const whenDraftExpression = whenAstToExpression(whenDraft);
   const isDirty = keyDraft !== row.key || whenDraftExpression !== row.when;
   const conflictLabels = keybindingConflictLabels(
@@ -787,9 +810,9 @@ function useKeybindingRowEditor({
   );
 
   // Giving an unassigned row a shortcut brings back its default condition.
-  const setKeyDraft = (next: string, patch: Partial<KeybindingRowDraftState> = {}) =>
+  const setKeyDraft = (next: string) =>
     setDraft({
-      ...patch,
+      recording: "captured",
       keyDraft: next,
       ...(row.isUnassigned && whenDraftExpression === "false"
         ? { whenDraft: parseKeybindingWhenExpression(row.defaultWhen) ?? undefined }
@@ -806,16 +829,12 @@ function useKeybindingRowEditor({
   };
 
   const captureKeybinding = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Tab" && !isRecording) return;
-    event.preventDefault();
-    // An unhandled Escape closes the settings page.
-    if (event.key === "Escape") event.stopPropagation();
-    if (isBareEscape(event)) {
+    const next = captureShortcut(event, draft, () => {
       const field = event.currentTarget;
       flushSync(() =>
         setDraft({
           keyDraft: row.key,
-          isRecording: false,
+          recording: "idle",
           ...(row.isUnassigned && whenDraftExpression === row.defaultWhen
             ? { whenDraft: parseKeybindingWhenExpression(row.when) ?? undefined }
             : {}),
@@ -824,25 +843,19 @@ function useKeybindingRowEditor({
       // The field may unmount for the pill; focus would otherwise drop to the page.
       if (pillRef.current) pillRef.current.focus();
       else field.blur();
-      return;
-    }
-    const next = keybindingFromKeyboardEvent(event.nativeEvent, navigator.platform, {
-      layoutCharacter: true,
     });
-    if (!next) return;
-    setKeyDraft(next, { isRecording: false });
+    if (next) setKeyDraft(next);
   };
 
   return {
     keyDraft,
     whenDraft,
-    isRecording,
+    recording,
     isWhenDraftValid,
     whenDraftExpression,
     isDirty,
     conflictLabels,
     setDraft,
-    setKeyDraft,
     save,
     captureKeybinding,
     pillRef,
@@ -879,18 +892,17 @@ function KeybindingKeyControl({
 }) {
   const {
     keyDraft,
-    isRecording,
+    recording,
     isDirty,
     isWhenDraftValid,
     setDraft,
-    setKeyDraft,
     save,
     captureKeybinding,
     pillRef,
   } = editor;
   const gt = useGT();
   const m = useMessages();
-  const showPill = !isRecording && !isDirty;
+  const showPill = recording === "idle" && !isDirty;
 
   return (
     <>
@@ -907,7 +919,7 @@ function KeybindingKeyControl({
         <button
           ref={pillRef}
           type="button"
-          onClick={() => setDraft({ isRecording: true })}
+          onClick={() => setDraft({ recording: "waiting" })}
           aria-label={gt`Edit shortcut for ${{ command: commandLabel(row.command, m) }}: ${{
             shortcut:
               row.isUnassigned || !row.binding
@@ -930,16 +942,16 @@ function KeybindingKeyControl({
       ) : (
         <Input
           data-keybinding-capture=""
-          autoFocus={isRecording}
+          autoFocus={recording === "waiting"}
           aria-label={gt`Keybinding for ${{ command: commandLabel(row.command, m) }}`}
-          value={isRecording ? "" : keyDraft}
-          placeholder={isRecording ? gt`Press shortcut` : gt`Unassigned`}
+          value={recording === "waiting" ? "" : keyDraft.replaceAll(" ", " → ")}
+          placeholder={recording === "waiting" ? gt`Press shortcut` : gt`Unassigned`}
           size="sm"
           font="mono"
           className="w-44"
-          onFocus={() => setDraft({ isRecording: true })}
-          onBlur={() => setDraft({ isRecording: false })}
-          onChange={(event) => setKeyDraft(event.currentTarget.value)}
+          onFocus={() => setDraft({ recording: "waiting" })}
+          onBlur={() => setDraft({ recording: "idle" })}
+          readOnly
           onKeyDown={captureKeybinding}
         />
       )}
@@ -1167,10 +1179,10 @@ function useNewKeybindingDraft({
   const [draft, setDraft] = useReducer(keybindingRowDraftReducer, {
     keyDraft: "",
     whenDraft: undefined,
-    isRecording: false,
+    recording: "idle",
     isWhenDraftValid: true,
   });
-  const { keyDraft, whenDraft, isRecording, isWhenDraftValid } = draft;
+  const { keyDraft, whenDraft, recording, isWhenDraftValid } = draft;
   const whenDraftExpression = whenAstToExpression(whenDraft);
   const conflictLabels = keybindingConflictLabels(
     allRows,
@@ -1195,20 +1207,11 @@ function useNewKeybindingDraft({
   };
 
   const captureKeybinding = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Tab" && !isRecording) return;
-    event.preventDefault();
-    // An unhandled Escape closes the settings page.
-    if (event.key === "Escape") event.stopPropagation();
-    if (isBareEscape(event)) {
-      setDraft({ keyDraft: "", isRecording: false });
+    const next = captureShortcut(event, draft, () => {
+      setDraft({ keyDraft: "", recording: "idle" });
       event.currentTarget.blur();
-      return;
-    }
-    const next = keybindingFromKeyboardEvent(event.nativeEvent, navigator.platform, {
-      layoutCharacter: true,
     });
-    if (!next) return;
-    setDraft({ keyDraft: next, isRecording: false });
+    if (next) setDraft({ keyDraft: next, recording: "captured" });
   };
 
   return {
@@ -1217,7 +1220,7 @@ function useNewKeybindingDraft({
     keyDraft,
     whenDraft,
     whenDraftExpression,
-    isRecording,
+    recording,
     conflictLabels,
     commandLabelText,
     canSave,
@@ -1331,14 +1334,14 @@ function NewKeybindingKeyInput({
           ? gt`Keybinding for new keybinding`
           : gt`Keybinding for ${{ command: draft.commandLabelText }}`
       }
-      value={draft.isRecording ? "" : draft.keyDraft}
-      placeholder={draft.isRecording ? gt`Press shortcut` : gt`Unassigned`}
+      value={draft.recording === "waiting" ? "" : draft.keyDraft.replaceAll(" ", " → ")}
+      placeholder={draft.recording === "waiting" ? gt`Press shortcut` : gt`Unassigned`}
       size="sm"
       font="mono"
       className={className}
-      onFocus={() => draft.setDraft({ isRecording: true })}
-      onBlur={() => draft.setDraft({ isRecording: false })}
-      onChange={(event) => draft.setDraft({ keyDraft: event.currentTarget.value })}
+      onFocus={() => draft.setDraft({ recording: "waiting" })}
+      onBlur={() => draft.setDraft({ recording: "idle" })}
+      readOnly
       onKeyDown={draft.captureKeybinding}
     />
   );

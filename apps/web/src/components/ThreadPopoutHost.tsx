@@ -5,6 +5,7 @@ import { type NavigateOptions, RouterContextProvider, useRouter } from "@tanstac
 import { T } from "gt-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ShortcutSequenceHint } from "./ShortcutSequenceHint";
 
 import { ComposerHandleContext } from "../composerHandleContext";
 import { OwnerWindowContext } from "../lib/ownerWindow";
@@ -70,6 +71,12 @@ const MAIN_WINDOW_COMMANDS = [
   "chat.newLocal",
   "chat.newWithoutProject",
   "usage.open",
+  "pullRequest.openList",
+  "navigation.issues",
+  "navigation.workflows",
+  "navigation.settings",
+  "navigation.keybindings",
+  "navigation.archive",
 ] as const satisfies ReadonlyArray<KeybindingCommand>;
 
 /**
@@ -155,6 +162,7 @@ function ThreadPopoutWindow({ popout }: { readonly popout: ThreadPopout }) {
       <title>{shell?.title}</title>
       <RouterContextProvider router={popoutRouter}>
         <OwnerWindowContext value={popout.window}>
+          <ShortcutSequenceHint />
           <PortalContainerContext value={popout.popups}>
             <ConfirmDialogHost />
             <SharedTooltipProvider>

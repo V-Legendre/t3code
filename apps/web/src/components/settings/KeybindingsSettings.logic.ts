@@ -13,6 +13,7 @@ import {
   duplicateSymbolLetterKey,
   parseKeybindingShortcut,
   parseKeybindingWhenExpression,
+  shortcutSteps,
   US_SHIFTED_TO_UNSHIFTED_KEYS,
 } from "@t3tools/shared/keybindings";
 import { foldSearchText } from "@t3tools/shared/path";
@@ -107,7 +108,9 @@ function shortcutToKeybindingParts(shortcut: KeybindingShortcut): ReadonlyArray<
 }
 
 export function shortcutToKeybindingInput(shortcut: KeybindingShortcut): string {
-  return shortcutToKeybindingParts(shortcut).join("+");
+  return shortcutSteps(shortcut)
+    .map((step) => shortcutToKeybindingParts(step).join("+"))
+    .join(" ");
 }
 
 export function whenAstToExpression(node: KeybindingWhenNode | undefined): string {
@@ -564,6 +567,13 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "thread.recent.previous": msg("Recent Threads: Previous"),
   "sidebar.toggle": msg("Sidebar: Toggle"),
   "navigation.back": msg("Navigation: Back"),
+  "navigation.issues": msg("Open issues"),
+  "navigation.workflows": msg("Open workflows"),
+  "navigation.settings": msg("Open settings"),
+  "navigation.keybindings": msg("Keybindings"),
+  "navigation.archive": msg("Archived threads"),
+  "rightPanel.subagents": msg("Show subagents"),
+  "rightPanel.linkedItems": msg("Show linked items"),
   "navigation.forward": msg("Navigation: Forward"),
   "terminal.toggle": msg("Terminal: Toggle"),
   "terminal.split": msg("Terminal: Split"),
@@ -578,6 +588,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "rightPanel.toggleMaximized": msg("Right Panel: Toggle Maximized"),
   "rightPanel.close": msg("Right Panel: Close"),
   "pullRequest.copyNumber": msg("Pull Request: Copy Number"),
+  "pullRequest.openList": msg("Open pull requests"),
   "diff.toggle": msg("Diff: Toggle"),
   "preview.toggle": msg("Preview: Toggle"),
   "preview.refresh": msg("Preview: Refresh"),
@@ -615,6 +626,8 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "thread.next": msg("Thread: Next"),
   "thread.toggleRead": msg("Thread: Toggle Read/Unread"),
   "thread.settle": msg("Thread: Settle"),
+  "thread.archive": msg("Archive thread"),
+  "thread.assignGroup": msg("Thread: Add or Move to Group"),
   "thread.pin": msg("Thread: Pin"),
   "thread.popout": msg("Thread: Pop Out into Window"),
   "thread.regenerateTitle": msg("Thread: Regenerate Title"),

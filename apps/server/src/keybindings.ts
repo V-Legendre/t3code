@@ -1,7 +1,6 @@
 import {
   KeybindingRule,
   KeybindingsConfigError,
-  KeybindingShortcut,
   KeybindingWhenNode,
   MAX_KEYBINDINGS_COUNT,
   ResolvedKeybindingRule,
@@ -43,6 +42,7 @@ import {
   mergeWithDefaultKeybindings,
   compileResolvedKeybindingRule,
   compileResolvedKeybindingsConfig,
+  encodeKeybindingShortcut,
   parseKeybindingShortcut,
   parseKeybindingWhenExpression,
 } from "@t3tools/shared/keybindings";
@@ -64,8 +64,8 @@ export const ResolvedKeybindingFromConfig = KeybindingRule.pipe(
         ),
 
       encode: Effect.fn("keybindings.encode")(function* (resolved) {
-        const key = encodeShortcut(resolved.shortcut);
-        if (!key) {
+        const key = encodeKeybindingShortcut(resolved.shortcut);
+        if (!parseKeybindingShortcut(key)) {
           return yield* Effect.fail(
             new SchemaIssue.InvalidValue({
               message: "Resolved shortcut cannot be encoded to key string",
@@ -88,7 +88,7 @@ export const ResolvedKeybindingFromConfig = KeybindingRule.pipe(
 // hand-edited file ("cmd+k" vs "meta+k", "a&&b" vs "a && b"), so compare parsed forms.
 function keybindingRuleIdentity(rule: KeybindingRule): string {
   const shortcut = parseKeybindingShortcut(rule.key);
-  const key = (shortcut && encodeShortcut(shortcut)) ?? rule.key;
+  const key = shortcut ? encodeKeybindingShortcut(shortcut) : rule.key;
   if (rule.when === undefined) return JSON.stringify([rule.command, key, null]);
   const whenAst = parseKeybindingWhenExpression(rule.when);
   return JSON.stringify([rule.command, key, whenAst ? encodeWhenAst(whenAst) : rule.when]);
@@ -139,8 +139,7 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
 function keybindingShortcutContext(rule: KeybindingRule): string | null {
   const parsed = parseKeybindingShortcut(rule.key);
   if (!parsed) return null;
-  const encoded = encodeShortcut(parsed);
-  if (!encoded) return null;
+  const encoded = encodeKeybindingShortcut(parsed);
   if (rule.when === undefined) return `${encoded}\u0000`;
   const whenAst = parseKeybindingWhenExpression(rule.when);
   return `${encoded}\u0000${whenAst ? encodeWhenAst(whenAst) : rule.when}`;
@@ -164,19 +163,6 @@ function replaceTargetFromUpsertInput(input: ServerUpsertKeybindingInput): Keybi
   return input.replace.when === undefined
     ? { key: input.replace.key, command: input.replace.command }
     : { key: input.replace.key, command: input.replace.command, when: input.replace.when };
-}
-
-function encodeShortcut(shortcut: KeybindingShortcut): string | null {
-  const modifiers: string[] = [];
-  if (shortcut.modKey) modifiers.push("mod");
-  if (shortcut.metaKey) modifiers.push("meta");
-  if (shortcut.ctrlKey) modifiers.push("ctrl");
-  if (shortcut.altKey) modifiers.push("alt");
-  if (shortcut.shiftKey) modifiers.push("shift");
-  if (!shortcut.key) return null;
-  if (shortcut.key !== "+" && shortcut.key.includes("+")) return null;
-  const key = shortcut.key === " " ? "space" : shortcut.key;
-  return [...modifiers, key].join("+");
 }
 
 function encodeWhenAst(node: KeybindingWhenNode): string {

@@ -15,6 +15,12 @@ import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "..
 import { type CommandHandler, type CommandScopeOptions, registerCommands } from "./dispatcher";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
+import { workspacePages } from "./workspacePages";
+import { readWorkflowEnvironmentIds } from "../components/workflows/useWorkflowEnvironmentIds";
+import { environmentSummaries } from "../state/presentation";
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import { canRunWorkspaceAction } from "./actionFocus";
+import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 
 function consume(event: KeyboardEvent): void {
   event.preventDefault();
@@ -68,6 +74,20 @@ export function installCommandPaletteCommands(
     },
   );
 
+  const openPage =
+    (command: keyof typeof workspacePages, available?: () => boolean): CommandHandler =>
+    (event) => {
+      if (
+        !canRunWorkspaceAction(event) ||
+        useCommandPaletteStore.getState().open ||
+        router.state.matches.some((match) => isAppModalPage(match.pathname)) ||
+        (available && !available())
+      )
+        return false;
+      consume(event);
+      if (!event.repeat) void router.navigate(workspacePages[command]());
+    };
+
   const disposeCommands = registerCommands(
     {
       "appearance.cycle": (event) => {
@@ -106,6 +126,19 @@ export function installCommandPaletteCommands(
         const { theme, themeHalves, resolvedTheme } = getThemeSnapshot();
         toggleThemeEditorForTheme({ theme, themeHalves, initialAppearance: resolvedTheme });
       },
+      "pullRequest.openList": openPage("pullRequest.openList", () =>
+        appAtomRegistry.get(environmentSummaries.pullRequestsSupportedAtom),
+      ),
+      "navigation.issues": openPage("navigation.issues", () =>
+        appAtomRegistry.get(environmentSummaries.issuesSupportedAtom),
+      ),
+      "navigation.workflows": openPage(
+        "navigation.workflows",
+        () => readWorkflowEnvironmentIds().length > 0,
+      ),
+      "navigation.settings": openPage("navigation.settings"),
+      "navigation.keybindings": openPage("navigation.keybindings"),
+      "navigation.archive": openPage("navigation.archive"),
       "usage.open": (event) => {
         consume(event);
         if (event.repeat) return;

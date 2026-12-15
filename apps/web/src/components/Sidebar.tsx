@@ -129,6 +129,8 @@ import {
   type SidebarProjectSnapshot,
 } from "../sidebarProjectGrouping";
 import { resolveProjectExpanded, useUiStateStore } from "../uiStateStore";
+import { canRunWorkspaceAction } from "../shortcuts/actionFocus";
+import { isAppModalPage } from "./sidebar/mainAppLocation";
 import {
   getThreadKeysToDeselectAfterDelete,
   useThreadSelectionStore,
@@ -261,6 +263,7 @@ import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import {
   joinableGroups,
   openThreadGroupDialog,
+  assignThreadGroup,
   ungrouped,
   useSetThreadGroups,
 } from "./ThreadGroupDialog";
@@ -998,7 +1001,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
-  const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const threadPopoutWindowsEnabled = useClientSettings((s) => s.threadPopoutWindowsEnabled);
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
@@ -1015,7 +1017,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     reorderPinnedThread,
     reorderActiveThread,
     markThreadUnread,
-    archiveThread,
+    confirmAndArchiveThread,
     deleteThread,
   } = useThreadActions();
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
@@ -2988,6 +2990,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       grouped: selectedThreads.some((thread) => thread.group),
                       groups,
                       disabled: !canOperateThreads(selectedThreads),
+                      shortcutLabel: shortcutLabelForCommand(keybindings, "thread.assignGroup"),
                     },
                     messages,
                   )
@@ -3034,8 +3037,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         clearSelection();
         if (joined)
           void setThreadGroups(selectedThreads.map((thread) => ({ thread, group: joined })));
-        else if (clicked.value === "group")
-          openThreadGroupDialog({ kind: "add", threads: selectedThreads });
+        else if (clicked.value === "group") assignThreadGroup(selectedThreads);
         else void setThreadGroups(ungrouped(selectedThreads));
         return;
       }
@@ -3323,7 +3325,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
         switch (clicked.value) {
           case "group":
-            openThreadGroupDialog({ kind: "add", threads: [thread] });
+            assignThreadGroup([thread]);
             return;
           case "ungroup":
             void setThreadGroups(ungrouped([thread]));
@@ -3422,34 +3424,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "copy-thread-id":
             copyThreadIdToClipboard(thread.id, { threadId: thread.id });
             return;
-          case "archive": {
-            if (confirmThreadArchive) {
-              const confirmed = await settlePromise(() =>
-                api.dialogs.confirm(gt`Archive thread "${{ title: thread.title }}"?`),
-              );
-              if (confirmed._tag === "Failure" || !confirmed.value) return;
-            }
-            let didArchive = false;
-            const result = await archiveThread(threadRef, {
-              onArchived: () => {
-                didArchive = true;
-              },
-            });
-            if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-              const error = squashAtomCommandFailure(result);
-              toastManager.add(
-                stackedThreadToast({
-                  type: "error",
-                  title: didArchive
-                    ? gt`Thread archived, but navigation failed`
-                    : gt`Failed to archive thread`,
-                  description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
-                }),
-              );
-              return;
-            }
-            return;
-          }
+          case "archive":
+            return confirmAndArchiveThread(threadRef);
           case "delete": {
             if (confirmThreadDelete) {
               const confirmed = await settlePromise(() =>
@@ -3499,10 +3475,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         platform: navigator.platform,
         matchCommand: (candidate) =>
           capture
-            ? threadTraversalDirectionFromCommand(candidate) !== null
+            ? threadTraversalDirectionFromCommand(candidate) !== null ||
+              (candidate === "thread.assignGroup" &&
+                useThreadSelectionStore.getState().hasSelection())
             : threadJumpIndexFromCommand(candidate) !== null,
         readContext: () => threadShortcutContext(routeThreadRef),
       });
+      if (command === "thread.assignGroup") {
+        if (
+          !canRunWorkspaceAction(event) ||
+          router.state.matches.some((match) => isAppModalPage(match.pathname))
+        )
+          return;
+        const selected = useThreadSelectionStore.getState().selectedThreadKeys;
+        const threads = [...selected].flatMap((key) => threadByKey.get(key) ?? []);
+        if (threads.length !== selected.size || !assignThreadGroup(threads)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       const navigateToRowKey = (targetRowKey: string | null) => {
         if (!targetRowKey) return false;
         const targetDraftId = draftIdByRowKey.get(targetRowKey);
@@ -3550,6 +3541,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     orderedRowKeys,
     routeRowKey,
     routeThreadRef,
+    router,
     threadByKey,
   ]);
 

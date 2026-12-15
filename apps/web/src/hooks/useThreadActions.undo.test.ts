@@ -179,7 +179,7 @@ describe("archive Undo", () => {
         threadId: target.threadId,
       };
       const actions = useThreadActions();
-      await actions.archiveThread(target);
+      await actions.confirmAndArchiveThread(target);
       expect(useThreadUndoNotice.getState().notice).toMatchObject({ action: "Archived", count: 1 });
       expect(add).not.toHaveBeenCalled();
       // The unarchive reply arrives before the shell stream lists the thread again.

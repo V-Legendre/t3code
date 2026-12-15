@@ -43,6 +43,9 @@ import { useMarkThreadVisited, useThreadActions } from "../../hooks/useThreadAct
 import { settleAndAdvance } from "../../settleAndAdvance";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
 import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "./composerFocusRedirect";
+import { canRunWorkspaceAction } from "../../shortcuts/actionFocus";
+import { assignThreadGroup } from "../ThreadGroupDialog";
+import { useThreadSelectionStore } from "../../threadSelectionStore";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { canMarkLatestRunUnread } from "../threadActionMenu.logic";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -207,7 +210,13 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const navigate = useNavigate();
   const view = useOwnerWindow();
   const router = useRouter();
-  const { settleThread, pinThread, confirmAndUnpinThread, markThreadUnread } = useThreadActions();
+  const {
+    settleThread,
+    pinThread,
+    confirmAndUnpinThread,
+    confirmAndArchiveThread,
+    markThreadUnread,
+  } = useThreadActions();
   const returnToMainWindow = useReturnToMainWindow();
   const canWriteSourceControl = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
   const canTriageThread = !useEnvironmentScopeDenied(environmentId, AuthOrchestrationOperateScope);
@@ -735,6 +744,26 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       );
     };
   const shortcuts = {
+    "thread.archive": ({ event }) => {
+      if (
+        !activeThreadRef ||
+        !canRunWorkspaceAction(event) ||
+        (view === window && useThreadSelectionStore.getState().hasSelection())
+      )
+        return false;
+      if (!event.repeat) void confirmAndArchiveThread(activeThreadRef);
+    },
+    "thread.assignGroup": ({ event }) => {
+      if (
+        !activeThreadRef ||
+        !canRunWorkspaceAction(event) ||
+        (view === window && useThreadSelectionStore.getState().hasSelection())
+      )
+        return false;
+      if (event.repeat) return;
+      const thread = readThreadShell(activeThreadRef);
+      return thread !== null && assignThreadGroup([thread]);
+    },
     "thread.toggleRead": ({ event }) => {
       if (
         activeThreadRef === null ||

@@ -55,6 +55,7 @@ import { openDeviceSetupDialog } from "./ChatOverlayHosts";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
+import { canRunWorkspaceAction } from "../../shortcuts/actionFocus";
 interface RightPanelActionsInput {
   readonly activeThreadRef: ScopedThreadRef | null;
   readonly activeProject: EnvironmentProject | null;
@@ -371,6 +372,14 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   );
 
   const shortcuts = {
+    "rightPanel.subagents": ({ event }) => {
+      if (!subagentsSurfaceAvailable || !canRunWorkspaceAction(event)) return false;
+      if (!event.repeat) addSubagentsSurface();
+    },
+    "rightPanel.linkedItems": ({ event }) => {
+      if (!pullRequestsSurfaceAvailable || !canRunWorkspaceAction(event)) return false;
+      if (!event.repeat) addPullRequestsSurface();
+    },
     "rightPanel.toggle": () => toggleRightPanel(),
     "rightPanel.toggleMaximized": ({ event }) => {
       if (!event.repeat) toggleRightPanelMaximized();

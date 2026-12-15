@@ -28,6 +28,8 @@ export function useCommandPaletteSettingsItems(
   return settingsForThisPlatform(availableSettingsSearchItems).map((item) => ({
     kind: "action",
     value: `setting:${item.id}`,
+    ...(item.id === "archive" ? { shortcutCommand: "navigation.archive" as const } : {}),
+    ...(item.id === "keybindings" ? { shortcutCommand: "navigation.keybindings" as const } : {}),
     // Matches the English and the displayed language, like the settings search.
     searchTerms: [
       item.title,

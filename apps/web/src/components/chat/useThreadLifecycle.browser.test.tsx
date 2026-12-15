@@ -39,6 +39,7 @@ vi.mock(import("../../state/entities"), async (importOriginal) => ({
 }));
 
 import { render } from "../../../test/render";
+import { useThreadSelectionStore } from "../../threadSelectionStore";
 import { useThreadLifecycle } from "./useThreadLifecycle";
 
 const environmentId = EnvironmentId.make("environment:test");
@@ -65,6 +66,42 @@ function threadInput(threadId: string, branch: string) {
 
 type ThreadInput = ReturnType<typeof threadInput>;
 type Shortcuts = ReturnType<typeof useThreadLifecycle>["shortcuts"];
+
+it("never archives the open thread on behalf of a sidebar selection or a held key", async () => {
+  setup();
+  const archive = vi.fn();
+  state.threadActions = { confirmAndArchiveThread: archive };
+  const thread = threadInput("open", "main");
+  let shortcuts!: Shortcuts;
+  await using _screen = await render(
+    <RestoreBranchHarness
+      thread={thread}
+      currentRouteThreadKeyRef={{ current: thread.routeThreadKey }}
+      refreshGitStatus={() => undefined}
+      focusComposer={() => undefined}
+      onShortcuts={(value) => {
+        shortcuts = value;
+      }}
+    />,
+  );
+  const press = (repeat = false) =>
+    shortcuts["thread.archive"]({
+      event: new KeyboardEvent("keydown", { view: window, repeat }),
+      terminalFocusOwner: null,
+    });
+  const selection = useThreadSelectionStore.getState();
+  using stack = new DisposableStack();
+  stack.defer(() => useThreadSelectionStore.setState(selection, true));
+  useThreadSelectionStore.setState({
+    selectedThreadKeys: new Set([threadInput("other", "work").routeThreadKey]),
+  });
+  press();
+  useThreadSelectionStore.setState({ selectedThreadKeys: new Set() });
+  press(true);
+  expect(archive).not.toHaveBeenCalled();
+  press();
+  expect(archive).toHaveBeenCalledExactlyOnceWith(thread.activeThreadRef);
+});
 
 it.each([
   { remote: true, approval: false, link: "Open question" },

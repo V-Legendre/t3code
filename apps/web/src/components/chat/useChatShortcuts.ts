@@ -16,6 +16,7 @@ import {
 import { getTerminalFocusOwner, type TerminalFocusOwner } from "../../lib/terminalFocus";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import { isRightPanelShortcutBlockedByContextMenu } from "../../shortcuts/rightPanelShortcuts";
+import { registerSequenceContext } from "../../shortcuts/sequences";
 import type { BranchToolbarHandle } from "../BranchToolbar";
 import { isInsideComposerFloatingLayer } from "./composerEventScope";
 import {
@@ -134,6 +135,13 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
   const embedded = input.embedded === true;
   const view = useOwnerWindow();
   const composerElement = embedded ? (input.composerElement ?? null) : null;
+  const readSequenceContext = useEffectEvent((target: EventTarget | null) =>
+    input.enabled ? input.getShortcutContext(target) : undefined,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the window's prefix listener needs the visible chat's when-clause context
+  useEffect(() => {
+    if (!embedded && input.enabled) return registerSequenceContext(view, readSequenceContext);
+  }, [embedded, input.enabled, view]);
   // Resolve the binding during capture, but let inner Escape handlers dismiss first.
   const pendingStops = useRef(new WeakSet<KeyboardEvent>());
   const deferEscapeStop = (event: KeyboardEvent, owner: Document) => {
