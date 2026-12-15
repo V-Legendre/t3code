@@ -53,6 +53,7 @@ const THREAD_KEYBINDING_COMMANDS = [
   "thread.settle",
   "thread.archive",
   "thread.assignGroup",
+  "thread.focusedHandoff",
   "thread.pin",
   "thread.popout",
   "thread.regenerateTitle",

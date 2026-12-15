@@ -980,6 +980,7 @@ interface ResolvedBuildOptions {
 
 interface StagePackageJson {
   readonly name: string;
+  readonly productName?: string;
   readonly version: string;
   readonly buildVersion: string;
   readonly t3codeCommitHash: string;
@@ -2905,9 +2906,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
 ) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
-    appId: DESKTOP_APP_ID,
-    productName: resolveDesktopProductName(version),
-    artifactName: "T3-Code-${version}-${arch}.${ext}",
+    appId: platform === "mac" ? "com.vlegendre.merlin" : DESKTOP_APP_ID,
+    productName: platform === "mac" ? "Merlin" : resolveDesktopProductName(version),
+    artifactName:
+      platform === "mac" ? "Merlin-${version}-${arch}.${ext}" : "T3-Code-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -3006,8 +3008,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
-          name: "T3 Code",
-          schemes: ["t3code", "t3code-dev"],
+          name: "Merlin",
+          schemes: ["merlin"],
         },
         {
           name: "Web site URL",
@@ -3028,8 +3030,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   if (platform === "mac" && target === "dmg") {
     buildConfig.dmg = {
       // Finder caches DMG backgrounds by volume name; give each installer its own.
-      title: `${resolveDesktopProductName(version)} ${version} Installer`,
-      background: `dmg/dmg-background-${updateChannel}.png`,
+      title: `Merlin ${version} Installer`,
+      backgroundColor: "#f6f1e7",
       window: {
         width: 640,
         // DMG bounds include Finder's 32px title bar; keep that artwork strip clear.
@@ -4068,6 +4070,22 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   if (options.platform !== "win") {
     yield* fs.copy(distDirs.serverDist, path.join(stageAppDir, "apps/server/dist"));
   }
+  if (options.platform === "mac") {
+    const client = path.join(stageAppDir, "apps/server/dist/client");
+    // The boot shell renders before the desktop branding reaches React.
+    yield* fs.copyFile(
+      path.join(repoRoot, "assets/merlin.png"),
+      path.join(client, "apple-touch-icon.png"),
+    );
+    const entry = path.join(client, "index.html");
+    const html = yield* fs.readFileString(entry);
+    yield* fs.writeFileString(
+      entry,
+      html
+        .replace('alt="T3 Code"', 'alt="Merlin"')
+        .replace("T3 Code splash screen", "Merlin splash screen"),
+    );
+  }
   yield* stageResourceMonitor({
     repoRoot,
     stageResourcesDir,
@@ -4104,7 +4122,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     options.platform,
     stageResourcesDir,
     {
-      macIconPng: path.join(repoRoot, iconAssets.macIconPng),
+      macIconPng: path.join(repoRoot, "assets/merlin.png"),
       linuxIconPng: path.join(repoRoot, iconAssets.linuxIconPng),
       windowsIconIco: path.join(repoRoot, iconAssets.windowsIconIco),
     },
@@ -4173,7 +4191,9 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    // Electron selects the macOS Safe Storage service before app.setName runs.
+    name: options.platform === "mac" ? "merlin" : "t3code",
+    ...(options.platform === "mac" ? { productName: "Merlin" } : {}),
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,

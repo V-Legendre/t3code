@@ -189,6 +189,7 @@ import {
   VcsStatusSubscriptionInput,
   VcsRefreshStatusResponse,
   VcsStatusStreamEvent,
+  TextGenerationError,
 } from "./git.ts";
 import {
   ReviewBranchCommitsInput,
@@ -644,6 +645,7 @@ export const WS_METHODS = {
   peerLinksList: "peerLinks.list",
   peerLinksNames: "peerLinks.names",
   threadHandoffOptions: "threadHandoff.options",
+  threadHandoffPrompt: "threadHandoff.prompt",
   threadHandoffStart: "threadHandoff.start",
   threadHandoffCancel: "threadHandoff.cancel",
   threadHandoffAdopt: "threadHandoff.adopt",
@@ -1046,6 +1048,15 @@ const ThreadHandoffOption = Schema.Struct({
   projectChoices: Schema.optionalKey(Schema.Array(ThreadHandoffProjectChoice)),
 });
 export type ThreadHandoffOption = typeof ThreadHandoffOption.Type;
+
+const WsThreadHandoffPromptRpc = Rpc.make(WS_METHODS.threadHandoffPrompt, {
+  payload: Schema.Struct({
+    threadId: ThreadId,
+    goal: Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(4000)),
+  }),
+  success: Schema.Struct({ prompt: Schema.String }),
+  error: Schema.Union([TextGenerationError, EnvironmentAuthorizationError]),
+});
 
 const WsThreadHandoffOptionsRpc = Rpc.make(WS_METHODS.threadHandoffOptions, {
   payload: Schema.Struct({ threadId: ThreadId }),
@@ -2758,6 +2769,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsPeerLinksListRpc,
   WsPeerLinksNamesRpc,
   WsThreadHandoffOptionsRpc,
+  WsThreadHandoffPromptRpc,
   WsThreadHandoffStartRpc,
   WsThreadHandoffCancelRpc,
   WsThreadHandoffAdoptRpc,

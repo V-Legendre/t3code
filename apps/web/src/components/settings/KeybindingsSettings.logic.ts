@@ -634,6 +634,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, Parameters<MessageResolv
   "thread.settle": msg("Thread: Settle"),
   "thread.archive": msg("Archive thread"),
   "thread.assignGroup": msg("Thread: Add or Move to Group"),
+  "thread.focusedHandoff": msg("Focused handoff"),
   "thread.pin": msg("Thread: Pin"),
   "thread.popout": msg("Thread: Pop Out into Window"),
   "thread.regenerateTitle": msg("Thread: Regenerate Title"),

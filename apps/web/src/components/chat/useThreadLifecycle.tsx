@@ -70,6 +70,7 @@ import { threadPopoutsSupported } from "../../threadPopoutStore";
 import { composerDraftHasUserContent, useComposerDraftStore } from "../../composerDraftStore";
 import { useEnvironmentScope, useEnvironmentScopeDenied } from "~/state/session";
 import { threadEnvironment } from "../../state/threads";
+import { focusedHandoffDialog } from "../../state/threadHandoff";
 import { vcsEnvironment } from "../../state/vcs";
 import { useChildThreadInputs, readThreadShell, waitForThreadShell } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
@@ -752,6 +753,17 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       )
         return false;
       if (!event.repeat) void confirmAndArchiveThread(activeThreadRef);
+    },
+    "thread.focusedHandoff": ({ event }) => {
+      if (
+        !activeThreadRef ||
+        !activeThreadShell ||
+        !canOperateThread ||
+        !canRunWorkspaceAction(event) ||
+        (view === window && useThreadSelectionStore.getState().hasSelection())
+      )
+        return false;
+      if (!event.repeat) focusedHandoffDialog.open(activeThreadRef);
     },
     "thread.assignGroup": ({ event }) => {
       if (

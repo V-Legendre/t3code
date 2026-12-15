@@ -42,6 +42,7 @@ export class TextGeneration extends Context.Service<TextGeneration, ProviderText
 ) {}
 
 type TextGenerationOp =
+  | "generateHandoff"
   | "generateCommitMessage"
   | "generatePrContent"
   | "generateBranchName"
@@ -174,6 +175,14 @@ export const make = Effect.gen(function* () {
     );
   });
   return TextGeneration.of({
+    generateHandoff: Effect.fn("TextGeneration.generateHandoff")(function (input) {
+      return generate(
+        "generateHandoff",
+        input.modelSelection,
+        input.projectId,
+        (service, modelSelection) => service.generateHandoff({ ...input, modelSelection }),
+      );
+    }),
     generateCommitMessage: Effect.fn("TextGeneration.generateCommitMessage")(function (input) {
       return generate(
         "generateCommitMessage",

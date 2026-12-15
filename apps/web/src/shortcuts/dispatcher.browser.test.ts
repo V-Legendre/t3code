@@ -48,6 +48,8 @@ describe("command dispatcher", () => {
       { key: "ctrl+k a g", command: "thread.assignGroup" },
       { key: "ctrl+k a g", command: "thread.stop", when: "false" },
       { key: "ctrl+k ctrl+p", command: "pullRequest.openList" },
+      { key: "ctrl+k p", command: "thread.archive" },
+      { key: "alt+meta+b n", command: "thread.assignGroup" },
     ]);
     const palette = vi.fn();
     const archive = vi.fn();
@@ -89,6 +91,16 @@ describe("command dispatcher", () => {
     ctrl("k");
     ctrl("p");
     expect(prs).toHaveBeenCalledTimes(1);
+    expect(archive).not.toHaveBeenCalled();
+    for (const modifiers of [{}, { metaKey: true }, { metaKey: true, altKey: true }]) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", altKey: true, metaKey: true }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", ...modifiers }));
+    }
+    expect(group).toHaveBeenCalledTimes(4);
+    ctrl("k");
+    ctrl("a");
+    ctrl("g");
+    expect(group).toHaveBeenCalledTimes(5);
     ctrl("k");
     press("a");
     vi.advanceTimersByTime(1100);

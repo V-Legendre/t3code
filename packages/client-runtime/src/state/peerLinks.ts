@@ -197,6 +197,11 @@ export function createThreadHandoffEnvironmentAtoms<R, E>(
   });
   return {
     adopt,
+    prompt: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:thread-handoff:prompt",
+      tag: WS_METHODS.threadHandoffPrompt,
+      concurrency: sameThread,
+    }),
     options: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:thread-handoff:options",
       tag: WS_METHODS.threadHandoffOptions,

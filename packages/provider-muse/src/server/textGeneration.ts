@@ -404,5 +404,12 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateHandoff: (input) =>
+      runMuseJson({
+        operation: "generateHandoff",
+        prompt: input.prompt,
+        outputSchema: Schema.Struct({ prompt: Schema.String }),
+        modelSelection: input.modelSelection,
+      }),
   } satisfies ProviderTextGeneration;
 });

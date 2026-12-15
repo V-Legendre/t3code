@@ -1,0 +1,19 @@
+[tasks."merlin:build"]
+description = "Construire le DMG Merlin macOS ARM64"
+run = "bash .mise/merlin.bash build"
+
+[tasks."merlin:backup"]
+description = "Sauvegarder Merlin fermé et ses deux profils"
+run = "bash .mise/merlin.bash backup"
+
+[tasks."merlin:update"]
+description = "Installer le dernier DMG construit localement et vérifier Merlin"
+run = "bash .mise/merlin.bash update"
+
+[tasks."merlin:rollback"]
+description = "Restaurer Merlin et ses profils (MERLIN_BACKUP facultatif)"
+run = "bash .mise/merlin.bash rollback"
+
+[tasks."merlin:sync"]
+description = "Lister les versions stables ou préparer la fusion de MERLIN_TAG"
+run = "bash .mise/merlin.bash sync"

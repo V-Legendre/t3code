@@ -245,6 +245,16 @@ export function fromRunner(
   });
 
   return {
+    generateHandoff: (input) =>
+      run({
+        operation: "generateHandoff",
+        cwd: input.cwd,
+        prompt: options?.enforcesOutputSchema
+          ? input.prompt
+          : `${input.prompt}\nReturn only JSON with a single "prompt" string.`,
+        outputSchema: Schema.Struct({ prompt: Schema.String }),
+        modelSelection: input.modelSelection,
+      }),
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

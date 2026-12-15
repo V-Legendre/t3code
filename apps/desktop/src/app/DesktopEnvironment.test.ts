@@ -38,6 +38,17 @@ const makeEnvironment = (
 ) => DesktopEnvironment.DesktopEnvironment.pipe(Effect.provide(layerEnvironment(overrides, env)));
 
 describe("DesktopEnvironment", () => {
+  it.effect("keeps Merlin separate even when launched from a T3 Code shell", () =>
+    Effect.gen(function* () {
+      const environment = yield* makeEnvironment(
+        { isPackaged: true, merlin: true },
+        { T3CODE_HOME: "/Users/alice/.t3" },
+      );
+      assert.equal(environment.stateDir, "/Users/alice/.merlin/userdata");
+      assert.equal(environment.branding.displayName, "Merlin");
+    }),
+  );
+
   it.effect("uses the packaged Windows server sidecar as the backend root", () =>
     Effect.gen(function* () {
       const environment = yield* makeEnvironment({

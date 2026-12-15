@@ -29,6 +29,7 @@ export type ThreadActionMenuId =
   | "share-guest"
   | "move-workspace"
   | "continue-elsewhere"
+  | "focused-handoff"
   | "copy"
   | "copy-path"
   | "copy-branch"
@@ -260,6 +261,7 @@ export const THREAD_ACTION_SHORTCUTS: Partial<Record<ThreadActionMenuId, Keybind
   pin: "thread.pin",
   unpin: "thread.pin",
   "regenerate-title": "thread.regenerateTitle",
+  "focused-handoff": "thread.focusedHandoff",
 };
 
 function withShortcutDetails(
@@ -452,6 +454,7 @@ export function buildSidebarThreadMenuItems(
       : []),
   ];
   const handOff: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
+    { id: "focused-handoff", label: resolve(msg("Focused handoff")) },
     ...(state.canContinueElsewhere
       ? [
           {
@@ -632,6 +635,7 @@ export function buildThreadActionMenuItems(
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
       : []),
+    { id: "focused-handoff", label: resolve(msg("Focused handoff")), icon: "git-branch" },
     ...(state.canMoveWorkspace
       ? [
           {

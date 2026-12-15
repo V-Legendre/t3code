@@ -25,6 +25,7 @@ export function readCanMoveThreads(environmentId: EnvironmentId): boolean {
 }
 
 export const threadHandoffDialog = createThreadDialog("thread-handoff:dialog-thread");
+export const focusedHandoffDialog = createThreadDialog("thread-handoff:focused");
 export const openThreadHandoffDialog = threadHandoffDialog.open;
 
 /** Failed moves this client closed, hidden until the environment clears them. */

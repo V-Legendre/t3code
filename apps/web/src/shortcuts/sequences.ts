@@ -76,10 +76,30 @@ export function installShortcutSequences(
       view.navigator.platform,
       getKeyboardLayoutMap(),
     );
-    const matches = (pending?.candidates ?? sequences).filter((rule) => {
-      const step = shortcutSteps(rule.shortcut)[depth];
-      return step && matcher.matches(step);
-    });
+    const matches: ResolvedKeybindingRule[] = [];
+    const held: ResolvedKeybindingRule[] = [];
+    for (const rule of pending?.candidates ?? sequences) {
+      const steps = shortcutSteps(rule.shortcut);
+      const step = steps[depth];
+      if (!step) continue;
+      if (matcher.matches(step)) {
+        matches.push(rule);
+        continue;
+      }
+      const prefix = steps[0];
+      if (!depth || !prefix || !matcher.keys.has(step.key)) continue;
+      const mac = isMacPlatform(view.navigator.platform);
+      if (
+        matcher.matches({
+          ...step,
+          metaKey: step.metaKey || (event.metaKey && (prefix.metaKey || (mac && prefix.modKey))),
+          ctrlKey: step.ctrlKey || (event.ctrlKey && (prefix.ctrlKey || (!mac && prefix.modKey))),
+          altKey: step.altKey || (event.altKey && prefix.altKey),
+          shiftKey: step.shiftKey || (event.shiftKey && prefix.shiftKey),
+        })
+      )
+        held.push(rule);
+    }
     if (!pending && (!matches.length || !canRunWorkspaceAction(event))) return;
     const context: ShortcutMatchContext = {
       terminalFocus: false,
@@ -92,7 +112,9 @@ export function installShortcutSequences(
       editableFocus: isEditableFocused(event.target),
       ...chatContexts.get(view)?.(event.target),
     };
-    const active = matches.filter((rule) => matchesWhenClause(rule.whenAst, context));
+    const enabled = (rule: ResolvedKeybindingRule) => matchesWhenClause(rule.whenAst, context);
+    const exact = matches.filter(enabled);
+    const active = exact.length ? exact : held.filter(enabled);
     if (!pending && !active.length) return;
     event.preventDefault();
     event.stopImmediatePropagation();
