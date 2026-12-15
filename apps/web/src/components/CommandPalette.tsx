@@ -1,5 +1,6 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { focusDestinations, focusLabels } from "../lib/workspaceDestinations";
+import { dispatchMenuAction } from "../shortcuts/dispatcher";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
@@ -2100,6 +2101,20 @@ function OpenCommandPaletteDialog(props: {
     },
   });
 
+  for (const command of ["thread.attention.next", "thread.attention.previous"] as const) {
+    actionItems.push({
+      kind: "action",
+      value: `action:${command}`,
+      title:
+        command === "thread.attention.next"
+          ? gt`Next agent awaiting input`
+          : gt`Previous agent awaiting input`,
+      searchTerms: ["agent", "subagent", "attention", "approval", "question", "pending"],
+      icon: <MonitorIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: command,
+      run: async () => dispatchMenuAction(command),
+    });
+  }
   for (const [command, area] of focusDestinations) {
     if (area !== "sidebar" && !activeThread) continue;
     actionItems.push({

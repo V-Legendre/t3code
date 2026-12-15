@@ -217,6 +217,7 @@ import {
   threadGroupDestinations,
   planSidebarThreadDrop,
   resolveAdjacentThreadId,
+  adjacentAgentAwaitingInput,
   resolveSidebarSweepKeys,
   resolveSidebarDropTarget,
   resolveSidebarDropVerb,
@@ -258,7 +259,12 @@ import { stackedThreadToast, toastManager } from "./ui/toast";
 import { titleRegenerationToast } from "./threadTitleRegenerationToast";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
-import { blockConfirmationShortcut, isInsideKeybindingCapture } from "../shortcuts/dispatcher";
+import {
+  blockConfirmationShortcut,
+  isInsideKeybindingCapture,
+  registerCommands,
+  registerMenuAction,
+} from "../shortcuts/dispatcher";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import {
   joinableGroups,
@@ -3463,6 +3469,48 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     (threadRef: ScopedThreadRef, position: { x: number; y: number }, source: ContextMenuSource) =>
       handleThreadContextMenu(threadRef, position, source, true),
   );
+
+  const jumpToAgent = useStableCallback((direction: "next" | "previous") => {
+    const target = adjacentAgentAwaitingInput(
+      searchableThreads.filter((thread) => connectedEnvironmentIds.includes(thread.environmentId)),
+      routeRowKey ?? null,
+      direction,
+    );
+    if (!target) {
+      toastManager.add({ type: "info", title: gt`No other agent is awaiting input` });
+      return;
+    }
+    void navigateToThread(scopeThreadRef(target.environmentId, target.id));
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- register the mounted sidebar's navigation with the keyboard and palette dispatchers
+  useEffect(() => {
+    const move = (direction: "next" | "previous") => (event: KeyboardEvent) => {
+      if (
+        !canRunWorkspaceAction(event) ||
+        isCommandPaletteOpen() ||
+        router.state.matches.some((match) => isAppModalPage(match.pathname))
+      )
+        return false;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) jumpToAgent(direction);
+    };
+    const stops = [
+      registerCommands(
+        {
+          "thread.attention.next": move("next"),
+          "thread.attention.previous": move("previous"),
+        },
+        { context: () => threadShortcutContext(routeThreadRef) },
+      ),
+      registerMenuAction("thread.attention.next", () => jumpToAgent("next")),
+      registerMenuAction("thread.attention.previous", () => jumpToAgent("previous")),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [jumpToAgent, router, routeThreadRef]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to window keydown for thread navigation shortcuts using the current thread list
   useEffect(() => {

@@ -123,4 +123,6 @@ The last matching rule in `keybindings.json` wins, even across different command
 
 ## Workspace focus
 
+Assign `thread.attention.next` and `thread.attention.previous` to cycle through other threads awaiting approval or an answer in the selected projects. Requests from subagents appear on their parent thread. These commands wrap around and never approve or answer a request.
+
 Use F6 and Shift+F6 to cycle through visible areas. To jump directly, assign `workspace.focusSidebar`, `workspace.focusConversation`, `workspace.focusComposer`, or `workspace.focusPanel` in Settings → Keybindings. In a thread, focusing a collapsed sidebar or right panel opens it. Focusing the conversation or composer restores the chat when the right panel is maximized.

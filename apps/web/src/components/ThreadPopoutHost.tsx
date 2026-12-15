@@ -78,6 +78,8 @@ const MAIN_WINDOW_COMMANDS = [
   "navigation.settings",
   "navigation.keybindings",
   "navigation.archive",
+  "thread.attention.next",
+  "thread.attention.previous",
 ] as const satisfies ReadonlyArray<KeybindingCommand>;
 
 /**

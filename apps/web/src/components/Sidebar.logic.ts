@@ -1130,6 +1130,39 @@ export function orderItemsByPreferredIds<TItem, TId>(input: {
   return [...ordered, ...remaining];
 }
 
+export function adjacentAgentAwaitingInput<
+  T extends Pick<
+    SidebarThreadSummary,
+    | "environmentId"
+    | "id"
+    | "hasPendingApprovals"
+    | "hasPendingUserInput"
+    | "pendingSubagentRequest"
+  >,
+>(
+  threads: readonly T[],
+  currentKey: string | null,
+  direction: ThreadTraversalDirection,
+): T | undefined {
+  const current = threads.findIndex(
+    (thread) => scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)) === currentKey,
+  );
+  const step = direction === "next" ? 1 : -1;
+  const start = current < 0 && step === -1 ? threads.length : current;
+  for (let offset = 1; offset <= threads.length; offset++) {
+    const index = (start + step * offset + threads.length) % threads.length;
+    if (index === current) break;
+    const thread = threads[index]!;
+    if (
+      thread.hasPendingApprovals ||
+      thread.hasPendingUserInput ||
+      thread.pendingSubagentRequest != null
+    )
+      return thread;
+  }
+  return undefined;
+}
+
 export function resolveAdjacentThreadId<T>(input: {
   threadIds: readonly T[];
   currentThreadId: T | null;

@@ -20,6 +20,7 @@ import {
   pinOrderKeyBetween,
   resolveSidebarSweepKeys,
   resolveThreadStatusPill,
+  adjacentAgentAwaitingInput,
   resolveSidebarDropTarget,
   sidebarMarkerId,
   planSidebarGroupMove,
@@ -112,6 +113,31 @@ describe("withoutRemovedCheckout", () => {
     { why: "a removed worktree", thread: worktree, isRepo: false, project: null, to: removed },
   ])("$why", ({ thread, isRepo, project, to }) => {
     expect(withoutRemovedCheckout(thread, { isRepo }, project)).toEqual(to);
+  });
+});
+
+describe("adjacentAgentAwaitingInput", () => {
+  it("wraps across environments, skipping idle threads and the current request", () => {
+    const idle = {
+      environmentId: localEnvironmentId,
+      id: ThreadId.make("idle"),
+      hasPendingApprovals: false,
+      hasPendingUserInput: false,
+      pendingSubagentRequest: null,
+    };
+    const approval = { ...idle, id: ThreadId.make("same"), hasPendingApprovals: true };
+    const child = {
+      ...idle,
+      id: approval.id,
+      environmentId: EnvironmentId.make("remote"),
+      pendingSubagentRequest: "user_input" as const,
+    };
+    const key = scopedThreadKey(scopeThreadRef(approval.environmentId, approval.id));
+    const threads = [approval, idle, child];
+    expect(adjacentAgentAwaitingInput(threads, key, "next")).toBe(child);
+    expect(adjacentAgentAwaitingInput(threads, key, "previous")).toBe(child);
+    expect(adjacentAgentAwaitingInput([approval, idle], key, "next")).toBeUndefined();
+    expect(adjacentAgentAwaitingInput(threads, null, "previous")).toBe(child);
   });
 });
 
