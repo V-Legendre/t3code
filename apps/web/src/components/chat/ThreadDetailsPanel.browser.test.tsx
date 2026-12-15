@@ -14,7 +14,10 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
+import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
+import { installShortcutSequences } from "../../shortcuts/sequences";
+import { useGitPaletteTarget } from "../../lib/gitCommands";
 
 const decodeIssueLink = Schema.decodeUnknownSync(ThreadIssueLink);
 const SCRATCH_ROOT = "/home/user/.t3/scratch";
@@ -132,6 +135,8 @@ vi.mock(import("~/state/session"), async (importOriginal) => {
   );
   return {
     ...actual,
+    useEnvironmentScope: (_id, scope) => scope === AuthSourceControlWriteScope,
+    readEnvironmentScope: (_id, scope) => scope === AuthSourceControlWriteScope,
     environmentSession: {
       ...actual.environmentSession,
       sessionStateAtom: (() => session) as never,
@@ -262,6 +267,7 @@ const machines = (["This Mac", "Server"] as const).map((label, index) => ({
 }));
 
 function Panel({
+  keybindings = [],
   fixture,
   draftId,
   draftEnvMode,
@@ -273,6 +279,7 @@ function Panel({
   withScripts = false,
 }: {
   fixture: ReturnType<typeof setup>;
+  keybindings?: ReturnType<typeof compileResolvedKeybindingsConfig>;
   draftId?: DraftId;
   /** Renders an unsent draft in this mode instead of a started thread. */
   draftEnvMode?: "local" | "worktree";
@@ -317,7 +324,7 @@ function Panel({
         activeProjectName={state.workspaceRoot === SCRATCH_ROOT ? "No project" : "plain"}
         activeProjectScripts={withScripts ? [] : undefined}
         preferredScriptId={null}
-        keybindings={[]}
+        keybindings={keybindings}
         availableEditors={[]}
         showOpenInPicker={false}
         openInShortcutEnabled={false}
@@ -396,6 +403,37 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     worktreePath: null,
     envMode: "worktree",
   });
+});
+
+it("opens the commit dialog from a Mac Git sequence without submitting", async () => {
+  using fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    repo: {
+      currentBranch: "feature",
+      refs: [{ name: "feature", current: true, isDefault: false, worktreePath: "/work/repo" }],
+    },
+    workingTree: { insertions: 1, deletions: 0 },
+  });
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const keybindings = compileResolvedKeybindingsConfig([
+    { key: "ctrl+meta+g c", command: "git.commit", when: "isMac" },
+  ]);
+  await using _screen = await render(
+    <Panel fixture={fixture} isGitRepo keybindings={keybindings} />,
+  );
+  using cleanup = new DisposableStack();
+  cleanup.defer(
+    installShortcutSequences(
+      window,
+      () => keybindings,
+      () => {},
+    ),
+  );
+  await expect.element(page.getByRole("button", { name: /^Changes/ })).toBeVisible();
+  expect(useGitPaletteTarget.getState().target?.enabled["git.commit"]).toBe(true);
+  await userEvent.keyboard("{Control>}{Meta>}g{/Meta}{/Control}c");
+  await expect.element(page.getByText("Commit message (optional)")).toBeVisible();
 });
 
 it("names the Changes row's line counts in words for screen readers", async () => {

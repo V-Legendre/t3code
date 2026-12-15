@@ -17,8 +17,9 @@ import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
 import ProjectScriptsControl, { type ProjectScriptActionResult } from "../ProjectScriptsControl";
 import { T } from "gt-react";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { use, useState, type ComponentProps, type ReactNode } from "react";
 import { ThreadDetailsCard } from "./ThreadDetailsCard";
+import { BackgroundThreadContext } from "./backgroundThread";
 import { OpenInPicker } from "./OpenInPicker";
 import { ThreadDetailsMachineLoad } from "./ThreadDetailsMachineLoad";
 import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
@@ -102,6 +103,8 @@ interface ThreadDetailsPanelProps extends Pick<
 }
 
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+  const background = use(BackgroundThreadContext);
+  const [gitSlot, setGitSlot] = useState<{ node: HTMLDivElement; compact: boolean } | null>(null);
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
@@ -159,7 +162,28 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       : {}),
   };
 
-  return (
+  const primaryGit =
+    offersGit &&
+    props.activeProjectName !== undefined &&
+    (folderIsRepo || (!tracksFolders && taskFolder === null));
+  // The card unmounts when collapsed. Keep one command and dialog owner outside it.
+  const git =
+    primaryGit && props.gitCwd && (!background || gitSlot) ? (
+      <GitActionsControl
+        controlsSlot={gitSlot?.node ?? null}
+        {...(!background && folderIsRepo ? { commandBindings: props.keybindings } : {})}
+        compact={gitSlot?.compact ?? true}
+        showActions={!!gitSlot && visible.gitActions}
+        showChanges={!!gitSlot && visible.changes}
+        gitCwd={props.gitCwd}
+        name={props.activeProjectName ?? ""}
+        workspaceMutationId={props.workspaceMutationId}
+        activeThreadRef={activeThreadRef}
+        {...(props.draftId ? { draftId: props.draftId } : {})}
+        {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
+      />
+    ) : null;
+  const card = (
     <ThreadDetailsCard
       threadRef={{ environmentId: props.environmentId, threadId: props.threadId }}
       anchor={props.anchor}
@@ -197,11 +221,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
           // Without a branch selector, linked pull requests and issues still need somewhere to show.
           pullRequests: !(offersGit && folderIsRepo) && visible.branch,
           // A plain folder that tracks repositories is not asked to become one itself.
-          git:
-            offersGit &&
-            props.activeProjectName !== undefined &&
-            (folderIsRepo || (!tracksFolders && taskFolder === null)) &&
-            (visible.gitActions || (visible.changes && folderIsRepo)),
+          git: primaryGit && (visible.gitActions || (visible.changes && folderIsRepo)),
           // Also for a project that tracks nothing: a thread can change a submodule.
           repositories: offersGit && density !== "essential" && visible.repositories,
         };
@@ -273,20 +293,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 ) : null}
               </>
             ) : null,
-          git:
-            show.git && props.gitCwd ? (
-              <GitActionsControl
-                compact={density !== "full"}
-                showActions={visible.gitActions}
-                showChanges={visible.changes}
-                gitCwd={props.gitCwd}
-                name={props.activeProjectName ?? ""}
-                workspaceMutationId={props.workspaceMutationId}
-                activeThreadRef={activeThreadRef}
-                {...(props.draftId ? { draftId: props.draftId } : {})}
-                {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
-              />
-            ) : null,
+          git: show.git ? true : null,
           repositories: show.repositories ? (
             <ThreadRepositorySections
               environmentId={props.environmentId}
@@ -339,7 +346,12 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         return (
           <>
             <div className="group/details-items">
-              <ThreadDetailsBlocks order={order} blocks={blocks} density={density} />
+              <ThreadDetailsBlocks
+                order={order}
+                blocks={blocks}
+                density={density}
+                gitSlot={setGitSlot}
+              />
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
               <div className="p-2 group-has-[[data-thread-details-block]:not(:empty)]/details-items:hidden">
@@ -384,5 +396,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         );
       }}
     </ThreadDetailsCard>
+  );
+  return (
+    <>
+      {git}
+      {card}
+    </>
   );
 }

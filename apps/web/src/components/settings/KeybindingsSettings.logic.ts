@@ -30,6 +30,7 @@ import {
 import { getKeyboardLayoutMap } from "../../keyboardLayout";
 import { isMacPlatform } from "../../lib/utils";
 import { focusLabels } from "../../lib/workspaceDestinations";
+import { gitLabels } from "../../lib/gitCommands";
 import { METRIC_OPTIONS, WINDOW_OPTIONS } from "../usage/usageShortcuts";
 
 // Rank every usage command; mixing rank and alphabetical comparisons makes order input-dependent.
@@ -553,7 +554,8 @@ export function buildKeybindingCommandOptions(
   );
 }
 
-const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
+const COMMAND_LABELS: Partial<Record<KeybindingCommand, Parameters<MessageResolver>[0]>> = {
+  ...gitLabels,
   ...focusLabels,
   "workspace.focusNext": msg("Focus Next Workspace Area"),
   "workspace.focusPrevious": msg("Focus Previous Workspace Area"),

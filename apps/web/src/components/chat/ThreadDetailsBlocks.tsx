@@ -12,7 +12,7 @@ import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-
 import { SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { useGT, useMessages } from "gt-react";
 import { GripVerticalIcon } from "lucide-react";
-import { memo, useRef, useState, type ReactNode } from "react";
+import { memo, useLayoutEffect, useState, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePortalContainer } from "../ui/portal-container";
 
@@ -42,6 +42,7 @@ function sameIdsAsBefore(ids: string[]) {
 
 /** Renders the card's blocks in the saved order; each one drags by the grip in its left gutter. */
 export function ThreadDetailsBlocks(props: {
+  readonly gitSlot?: (slot: { node: HTMLDivElement; compact: boolean } | null) => void;
   readonly order: ReadonlyArray<ThreadDetailsBlockId>;
   readonly blocks: Readonly<Record<ThreadDetailsBlockId, ReactNode>>;
   readonly density: "full" | "compact" | "essential";
@@ -54,6 +55,14 @@ export function ThreadDetailsBlocks(props: {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const listRef = useRef<HTMLDivElement>(null);
+  const { gitSlot, density } = props;
+  const [gitNode, attachGit] = useState<HTMLDivElement | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keep the portal attached to the current card's Git block across layout changes
+  useLayoutEffect(() => {
+    if (!gitNode || !gitSlot) return;
+    gitSlot({ node: gitNode, compact: density !== "full" });
+    return () => gitSlot(null);
+  }, [gitNode, gitSlot, density]);
   const [hiddenWhileDragging, setHiddenWhileDragging] = useState<ReadonlySet<string>>(new Set());
   const [dragged, setDragged] = useState<Block | null>(null);
   const shown = props.order
@@ -159,7 +168,9 @@ export function ThreadDetailsBlocks(props: {
                   inset={group === null ? "section" : "row"}
                   disabled={hiddenWhileDragging.has(block.id)}
                 />
-                <div data-thread-details-block>{props.blocks[block.id]}</div>
+                <div ref={block.id === "git" ? attachGit : undefined} data-thread-details-block>
+                  {props.blocks[block.id]}
+                </div>
               </div>
             ));
             return (

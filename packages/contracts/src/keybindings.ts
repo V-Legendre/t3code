@@ -35,6 +35,10 @@ export type ModelPickerJumpKeybindingCommand =
   (typeof MODEL_PICKER_JUMP_KEYBINDING_COMMANDS)[number];
 
 const THREAD_KEYBINDING_COMMANDS = [
+  "git.commit",
+  "git.push",
+  "git.commitAndPush",
+  "git.commitPushAndCreatePR",
   "thread.stop",
   "thread.steerQueuedMessage",
   "thread.editQueuedMessage",

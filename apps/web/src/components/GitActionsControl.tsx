@@ -85,7 +85,23 @@ import {
   DialogTitle,
 } from "~/components/ui/dialog";
 import { Input } from "~/components/ui/input";
-import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "~/components/ui/menu";
+import {
+  Menu,
+  MenuItem,
+  MenuItemLabel,
+  MenuPopup,
+  MenuTrigger,
+  MenuShortcut,
+} from "~/components/ui/menu";
+import { createPortal } from "react-dom";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { useOwnerWindow } from "../lib/ownerWindow";
+import { useStableCallback } from "../hooks/useStableCallback";
+import { shortcutLabelForCommand } from "../keybindings";
+import { canRunWorkspaceAction } from "../shortcuts/actionFocus";
+import { registerCommands } from "../shortcuts/dispatcher";
+import { gitCommands, gitLabels, type GitCommand, useGitPaletteTarget } from "../lib/gitCommands";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { Textarea } from "~/components/ui/textarea";
@@ -158,6 +174,8 @@ export interface GitActionsBranchFollower {
 }
 
 interface GitActionsViewProps {
+  controlsSlot?: HTMLElement | null;
+  commandBindings?: ResolvedKeybindingsConfig;
   compact?: boolean;
   showActions?: boolean;
   showChanges?: boolean;
@@ -1002,6 +1020,8 @@ export const GitActionsControl = memo(function GitActionsControl(props: GitActio
 });
 
 function CheckoutGitActionsControl({
+  controlsSlot,
+  commandBindings,
   target,
   threadRef: activeThreadRef,
   owner,
@@ -1468,6 +1488,77 @@ function CheckoutGitActionsControl({
     setIsCommitDialogOpen(true);
   };
 
+  const view = useOwnerWindow();
+  const commandThread =
+    commandBindings && activeThreadRef && gitCwd && isRepo && canWriteSourceControl
+      ? scopedThreadKey(activeThreadRef)
+      : null;
+  const canCommit = gitActionMenuItems.some((item) => item.id === "commit" && !item.disabled);
+  const canPush = gitActionMenuItems.some((item) => item.id === "push" && !item.disabled);
+  const canCombine =
+    quickAction.kind === "run_action" &&
+    !quickAction.disabled &&
+    (quickAction.action === "commit_push" || quickAction.action === "commit_push_pr");
+  const enabled = {
+    "git.commit": canCommit,
+    "git.push": canPush,
+    "git.commitAndPush": canCombine,
+    "git.commitPushAndCreatePR": canCombine && quickAction.action === "commit_push_pr",
+  };
+  const runCommand = useStableCallback((command: GitCommand) => {
+    if (
+      !commandThread ||
+      !activeEnvironmentId ||
+      !readEnvironmentScope(activeEnvironmentId, AuthSourceControlWriteScope)
+    )
+      return;
+    if (!enabled[command]) {
+      requestVcsStatusRefresh(refreshVcsStatus, activeEnvironmentId, gitCwd);
+      toastManager.add({
+        type: "info",
+        title: gt`This action is currently unavailable.`,
+        data: threadToastData,
+      });
+      return;
+    }
+    if (command === "git.commit" || command === "git.push") {
+      const item = gitActionMenuItems.find(
+        (item) => item.id === (command === "git.commit" ? "commit" : "push"),
+      );
+      if (item) openDialogForMenuItem(item);
+    } else {
+      void runGitActionWithToast({
+        action: command === "git.commitAndPush" ? "commit_push" : "commit_push_pr",
+      });
+    }
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- bind only the main checkout to its window and the main window's palette
+  useEffect(() => {
+    if (!commandThread || !commandBindings) return;
+    const target = { threadKey: commandThread, enabled, run: runCommand };
+    if (view === window) useGitPaletteTarget.setState({ target });
+    const stop = registerCommands(
+      Object.fromEntries(
+        gitCommands.map((command) => [
+          command,
+          (event: KeyboardEvent) => {
+            if (!canRunWorkspaceAction(event) || view.document.querySelector("[data-app-modal]"))
+              return false;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) runCommand(command);
+          },
+        ]),
+      ),
+      { view, keybindings: () => commandBindings },
+    );
+    return () => {
+      stop();
+      if (useGitPaletteTarget.getState().target === target)
+        useGitPaletteTarget.setState({ target: null });
+    };
+  }, [commandThread, commandBindings, enabled, runCommand, view]);
+
   const openChangedFileInEditor = (filePath: string) => {
     if (workingTreeRoot === null) {
       toastManager.add({
@@ -1532,6 +1623,10 @@ function CheckoutGitActionsControl({
       );
     })();
   };
+  const shortcut = (command: GitCommand) => {
+    const label = commandBindings && shortcutLabelForCommand(commandBindings, command);
+    return label ? <MenuShortcut>{label}</MenuShortcut> : null;
+  };
   const gitItems = (
     <>
       {gitActionMenuItems.map((item) => {
@@ -1574,9 +1669,24 @@ function CheckoutGitActionsControl({
           >
             <GitActionItemIcon icon={item.icon} SourceControlIcon={SourceControlIcon} />
             <MenuItemLabel>{item.label}</MenuItemLabel>
+            {item.id === "commit"
+              ? shortcut("git.commit")
+              : item.id === "push"
+                ? shortcut("git.push")
+                : null}
           </MenuItem>
         );
       })}
+      {commandThread &&
+        gitCommands.slice(2).map((command) =>
+          enabled[command] ? (
+            <MenuItem key={command} onClick={() => runCommand(command)}>
+              <GitActionItemIcon icon="push" SourceControlIcon={SourceControlIcon} />
+              <MenuItemLabel>{messages(gitLabels[command])}</MenuItemLabel>
+              {shortcut(command)}
+            </MenuItem>
+          ) : null,
+        )}
       {canPublishRepository ? (
         <MenuItem
           disabled={isGitActionRunning}
@@ -1613,7 +1723,7 @@ function CheckoutGitActionsControl({
 
   if (!gitCwd) return null;
 
-  return (
+  const controls = (
     <>
       {!showActions ? null : !isRepo ? (
         <ThreadDetailsControl
@@ -1836,7 +1946,15 @@ function CheckoutGitActionsControl({
           ) : null}
         </Tooltip>
       ) : null}
-
+    </>
+  );
+  return (
+    <>
+      {controlsSlot === undefined
+        ? controls
+        : controlsSlot
+          ? createPortal(controls, controlsSlot)
+          : null}
       <Dialog
         open={isCommitDialogOpen}
         onOpenChange={(open) => {

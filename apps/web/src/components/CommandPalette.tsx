@@ -1,6 +1,8 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { focusDestinations, focusLabels } from "../lib/workspaceDestinations";
 import { dispatchMenuAction } from "../shortcuts/dispatcher";
+import { gitCommands, gitLabels, useGitPaletteTarget } from "../lib/gitCommands";
+import { GitCommitIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
@@ -640,6 +642,7 @@ function OpenCommandPaletteDialog(props: {
   // Exclude subagents, delegated tasks, side chats, workflow steps, and departed copies so opening a project lands on a top-level thread.
   const threads = filterSearchableThreads(useVisibleThreadShells());
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const gitTarget = useGitPaletteTarget((state) => state.target);
   const providersByEnvironment = useEnvironmentProviders();
   const activeThreadRefForSubagents = activeThread
     ? scopeThreadRef(activeThread.environmentId, activeThread.id)
@@ -2101,6 +2104,26 @@ function OpenCommandPaletteDialog(props: {
     },
   });
 
+  if (
+    gitTarget &&
+    previewPanelThreadRef &&
+    gitTarget.threadKey === scopedThreadKey(previewPanelThreadRef)
+  ) {
+    for (const command of gitCommands) {
+      actionItems.push({
+        kind: "action",
+        value: `action:${command}`,
+        title: messages(gitLabels[command]),
+        searchTerms: ["git", "source control", command],
+        icon: <GitCommitIcon className={ITEM_ICON_CLASS} />,
+        shortcutCommand: command,
+        disabled: !gitTarget.enabled[command],
+        run: async () => {
+          if (useGitPaletteTarget.getState().target === gitTarget) gitTarget.run(command);
+        },
+      });
+    }
+  }
   for (const command of ["thread.attention.next", "thread.attention.previous"] as const) {
     actionItems.push({
       kind: "action",

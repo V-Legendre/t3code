@@ -121,6 +121,10 @@ The last matching rule in `keybindings.json` wins, even across different command
 
 `Cmd+Q` (macOS) or `Ctrl+Q` (Windows/Linux) defaults to **Hold** mode: hold for 1.2 seconds or press twice within 500 ms. Change this in **Settings → General → Confirmations → Quit shortcut** to **Direct** or **Double press**. Quitting from the application menu always exits immediately.
 
+## Git
+
+Search for Git in the palette or assign `git.commit`, `git.push`, `git.commitAndPush`, and `git.commitPushAndCreatePR` in Settings → Keybindings. They target the current thread's primary repository. Commit opens the file and message dialog. Push and combined actions can run immediately. The PR command requires a feature branch without an open PR.
+
 ## Workspace focus
 
 Assign `thread.attention.next` and `thread.attention.previous` to cycle through other threads awaiting approval or an answer in the selected projects. Requests from subagents appear on their parent thread. These commands wrap around and never approve or answer a request.
