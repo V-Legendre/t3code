@@ -122,6 +122,20 @@
               chrome: "oklch(0.225975 0.031062 293.741)",
             },
           },
+          "scholar-ledger": {
+            light: {
+              background: "#f7efdc",
+              foreground: "#282623",
+              accent: "#923e30",
+              chrome: "#ede5d4",
+            },
+            dark: {
+              background: "#282622",
+              foreground: "#eee7da",
+              accent: "#efa896",
+              chrome: "#211f1c",
+            },
+          },
         };
         const BUILT_IN_THEME_MODES = Object.fromEntries(
           Object.entries(BUILT_IN_THEME_PALETTES).map(([id, palettes]) => [
@@ -138,6 +152,7 @@
           "ocean",
           "ember",
           "iris",
+          "scholar-ledger",
           "t3-chat-dark",
           "t3-grove",
           "t3-ocean",
