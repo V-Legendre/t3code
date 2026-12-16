@@ -20,6 +20,18 @@ export const THREAD_JUMP_KEYBINDING_COMMANDS = [
 ] as const;
 export type ThreadJumpKeybindingCommand = (typeof THREAD_JUMP_KEYBINDING_COMMANDS)[number];
 
+export const QUESTION_SELECT_COMMANDS = [
+  "question.select1",
+  "question.select2",
+  "question.select3",
+  "question.select4",
+  "question.select5",
+  "question.select6",
+  "question.select7",
+  "question.select8",
+  "question.select9",
+] as const;
+
 export const MODEL_PICKER_JUMP_KEYBINDING_COMMANDS = [
   "modelPicker.jump.1",
   "modelPicker.jump.2",
@@ -145,6 +157,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "usage.period.month",
   "usage.period.quarter",
   ...MODEL_PICKER_KEYBINDING_COMMANDS,
+  ...QUESTION_SELECT_COMMANDS,
   ...THREAD_KEYBINDING_COMMANDS,
 ] as const;
 

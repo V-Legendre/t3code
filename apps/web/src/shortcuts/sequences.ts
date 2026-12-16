@@ -43,11 +43,13 @@ export function installShortcutSequences(
   let sequences: ResolvedKeybindingsConfig = [];
   let pending: SequenceHint | null = null;
   let timer: number | undefined;
+  let release: ((event: KeyboardEvent) => void) | undefined;
   const replayed = new WeakSet<KeyboardEvent>();
 
   const cancel = () => {
     if (!pending) return;
     view.clearTimeout(timer);
+    release = undefined;
     pending = null;
     show(null);
   };
@@ -136,18 +138,44 @@ export function installShortcutSequences(
     }
     pending = { depth: depth + 1, candidates };
     show(pending);
-    timer = view.setTimeout(() => {
-      cancel();
-      if (readBindings() === current && (complete || !depth)) replay(event, complete);
-    }, 1000);
+    const standalone =
+      complete ||
+      (!depth &&
+        current.some(
+          (rule) =>
+            enabled(rule) &&
+            shortcutSteps(rule.shortcut).length === 1 &&
+            matcher.matches(rule.shortcut),
+        ));
+    release = (up) => {
+      // macOS may omit the letter's keyup while Command is held.
+      const releasedModifier =
+        (event.metaKey && up.key === "Meta") ||
+        (event.ctrlKey && up.key === "Control") ||
+        (event.altKey && up.key === "Alt") ||
+        (event.shiftKey && up.key === "Shift");
+      if (!releasedModifier && !(event.code ? up.code === event.code : up.key === event.key))
+        return;
+      release = undefined;
+      timer = view.setTimeout(
+        () => {
+          cancel();
+          if (readBindings() === current && (complete || !depth)) replay(event, complete);
+        },
+        standalone ? 1000 : 3000,
+      );
+    };
   };
+  const keyup = (event: KeyboardEvent) => release?.(event);
   view.addEventListener("keydown", keydown, true);
+  view.addEventListener("keyup", keyup, true);
   view.addEventListener("blur", cancel);
   view.addEventListener("focusin", cancel, true);
   view.addEventListener("pointerdown", cancel, true);
   return () => {
     cancel();
     view.removeEventListener("keydown", keydown, true);
+    view.removeEventListener("keyup", keyup, true);
     view.removeEventListener("blur", cancel);
     view.removeEventListener("focusin", cancel, true);
     view.removeEventListener("pointerdown", cancel, true);

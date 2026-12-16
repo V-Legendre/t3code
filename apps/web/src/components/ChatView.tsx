@@ -3323,7 +3323,11 @@ export default function ChatView(props: ChatViewProps) {
       ...threadLifecycleShortcuts,
       "scholar.toggle": ({ event }) => {
         if (embedded || !canReadScholar) return false;
-        if (!event.repeat) openScholar(routeThreadRef);
+        if (event.repeat) return;
+        if (activeRightPanelSurface?.kind === "scholar") {
+          closePreviewPanelStable();
+          scheduleComposerFocusStable();
+        } else openScholar(routeThreadRef);
       },
       "rightPanel.close": ({ event }) => {
         if (!activeRightPanelSurface) return false;
@@ -4851,6 +4855,10 @@ export default function ChatView(props: ChatViewProps) {
                 environmentId={environmentId}
                 threadKey={routeThreadKey}
                 active={renderedRightPanelSurface?.kind === "scholar"}
+                onCollapse={() => {
+                  closePreviewPanelStable();
+                  scheduleComposerFocusStable();
+                }}
                 onInsert={(text) => {
                   const composer = composerRef.current;
                   if (

@@ -186,6 +186,7 @@ export function effectiveShortcutsForCommand(
       shortcutSteps(binding.shortcut).length === 1
     )
       continue;
+    if (binding.command.startsWith("question.select") && !context.questionActive) continue;
     if (!matchesWhenClause(binding.whenAst, context)) continue;
 
     const shortcut = shortcutForContext(binding, context);
@@ -366,6 +367,7 @@ function matchShortcutCommand(
     if (!binding) continue;
     if (!matchesKey(binding)) continue;
     const bindingContext = readContext();
+    if (binding.command.startsWith("question.select") && !bindingContext.questionActive) continue;
     const contextDependent = resolveShortcutForComposerModifier(binding, true) !== binding.shortcut;
     if (contextDependent && !matchesEvent(shortcutForContext(binding, bindingContext))) continue;
     if (!matchesWhenClause(binding.whenAst, bindingContext)) continue;

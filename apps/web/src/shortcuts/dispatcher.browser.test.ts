@@ -103,11 +103,22 @@ describe("command dispatcher", () => {
     expect(group).toHaveBeenCalledTimes(5);
     ctrl("k");
     press("a");
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "a" }));
     vi.advanceTimersByTime(1100);
     expect(archive).toHaveBeenCalledTimes(1);
     ctrl("k");
+    vi.advanceTimersByTime(5000);
+    expect(palette).not.toHaveBeenCalled();
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "k" }));
     vi.advanceTimersByTime(1100);
     expect(palette).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", altKey: true, metaKey: true }));
+    vi.advanceTimersByTime(5000);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "Meta" }));
+    vi.advanceTimersByTime(2999);
+    expect(hint).toHaveBeenLastCalledWith(expect.objectContaining({ depth: 1 }));
+    vi.advanceTimersByTime(1);
+    expect(hint).toHaveBeenLastCalledWith(null);
   });
 
   it("runs the newest scope's handler and nothing below it", () => {

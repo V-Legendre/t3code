@@ -6,6 +6,7 @@ import {
   MAX_KEYBINDINGS_COUNT,
   MAX_WHEN_EXPRESSION_DEPTH,
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
+  QUESTION_SELECT_COMMANDS,
   type ResolvedKeybindingRule,
   type ResolvedKeybindingsConfig,
   THREAD_JUMP_KEYBINDING_COMMANDS,
@@ -175,6 +176,11 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
     command,
     when: "!modelPickerOpen && isDesktop",
   })),
+  ...QUESTION_SELECT_COMMANDS.flatMap((command, index) => [
+    { command, key: String(index + 1), when: "questionActive && !editableFocus" },
+    { command, key: `ctrl+${index + 1}`, when: "questionActive && composerFocus && isMac" },
+    { command, key: `alt+${index + 1}`, when: "questionActive && composerFocus" },
+  ]),
   ...MODEL_PICKER_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
     key: `mod+${index + 1}`,
     command,

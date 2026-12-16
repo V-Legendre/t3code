@@ -5,9 +5,10 @@ import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { ensureLocalApi } from "../../localApi";
 import { isMacPlatform } from "../../lib/utils";
-import { ArrowLeftIcon, RefreshCwIcon, EllipsisIcon } from "lucide-react";
+import { ArrowLeftIcon, RefreshCwIcon, EllipsisIcon, PanelRightCloseIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStableCallback } from "../../hooks/useStableCallback";
+import { useTheme } from "~/hooks/useTheme";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
@@ -43,6 +44,16 @@ async function readerDocument(html: string) {
     );
     for (const child of parent.childNodes) {
       if (!("tagName" in child)) continue;
+      // Older exports explicitly select Ivoire. Only the embedded copy defaults to Auto.
+      if (
+        child.tagName === "input" &&
+        child.attrs.some(({ name, value }) => name === "name" && value === "theme")
+      ) {
+        child.attrs = child.attrs.filter(({ name }) => name !== "checked");
+        if (child.attrs.some(({ name, value }) => name === "id" && value === "auto")) {
+          child.attrs.push({ name: "checked", value: "" });
+        }
+      }
       child.attrs = child.attrs.filter(
         ({ name, value }) =>
           !name.startsWith("on") && name !== "ping" && (name !== "href" || value.startsWith("#")),
@@ -51,7 +62,7 @@ async function readerDocument(html: string) {
     }
   }
   clean(document);
-  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">${serialize(document)}`;
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'"><style>html:has(#auto:checked){color-scheme:var(--merlin-theme, light dark)}</style>${serialize(document)}`;
 }
 
 function normalize(value: string) {
@@ -62,14 +73,25 @@ export function ScholarPanel({
   environmentId,
   threadKey,
   active,
+  onCollapse,
   onInsert,
 }: {
   environmentId: EnvironmentId;
   threadKey: string;
   active: boolean;
+  onCollapse: () => void;
   onInsert: (text: string) => void;
 }) {
   const gt = useGT();
+  const { resolvedTheme } = useTheme();
+  const reader = useRef<HTMLIFrameElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- sync the isolated reader without reloading the note or resetting its scroll
+  useLayoutEffect(() => {
+    reader.current?.contentDocument?.documentElement.style.setProperty(
+      "--merlin-theme",
+      resolvedTheme,
+    );
+  }, [resolvedTheme]);
   const mac = isMacPlatform(navigator.platform);
   const search = useRef<HTMLInputElement>(null);
   const previous = useRef<HTMLElement | null>(null);
@@ -227,7 +249,11 @@ export function ScholarPanel({
     else row?.focus();
   });
   const actions: ScholarAction[] = [{ key: "/", title: gt`Search notes`, run: showLibrary }];
-  if (id) actions.push({ key: "Escape", title: gt`Back`, run: () => select() });
+  actions.push({
+    key: "Escape",
+    title: id ? gt`Back` : gt`Close`,
+    run: id ? () => select() : onCollapse,
+  });
   if (target && !busy) {
     const index = matches.findIndex((n) => n.id === target.id);
     if (index > 0)
@@ -306,7 +332,7 @@ export function ScholarPanel({
         const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
         const arrow = key === "ArrowDown" || key === "ArrowUp";
         const editing = event.target === search.current;
-        if (editing && !arrow && key !== "Enter") return;
+        if (editing && !arrow && key !== "Enter" && (key !== "Escape" || query)) return;
         if (key === "Enter" && !editing) return;
         if (
           (event.metaKey || event.ctrlKey) !== (key === "Backspace") ||
@@ -372,6 +398,9 @@ export function ScholarPanel({
             </MenuPopup>
           </Menu>
         )}
+        <Button size="icon-sm" variant="ghost" aria-label={gt`Close`} onClick={onCollapse}>
+          <PanelRightCloseIcon />
+        </Button>
       </header>
       <span role="status" className="sr-only">
         {announcement}
@@ -463,9 +492,39 @@ export function ScholarPanel({
             )}
           </div>
           <iframe
+            ref={reader}
             title={selected.title}
             className="min-h-0 w-full flex-1 border-0"
-            sandbox=""
+            // Same-origin lets the host listen for navigation keys. Scripts remain disabled.
+            sandbox="allow-same-origin"
+            onLoad={(event) => {
+              const frame = event.currentTarget;
+              frame.contentDocument?.documentElement.style.setProperty(
+                "--merlin-theme",
+                resolvedTheme,
+              );
+              frame.contentDocument?.addEventListener("keydown", (key) => {
+                if (key.isComposing || key.shiftKey || key.defaultPrevented) return;
+                const navigation =
+                  !key.ctrlKey &&
+                  !key.metaKey &&
+                  (key.altKey
+                    ? key.key === "ArrowUp" || key.key === "ArrowDown"
+                    : key.key === "Escape" || key.key === "/");
+                if (!navigation && !(key.altKey && (key.metaKey || key.ctrlKey))) return;
+                const forwarded = new KeyboardEvent("keydown", {
+                  key: key.key,
+                  code: key.code,
+                  altKey: key.altKey,
+                  ctrlKey: key.ctrlKey,
+                  metaKey: key.metaKey,
+                  repeat: key.repeat,
+                  bubbles: true,
+                  cancelable: true,
+                });
+                if (!frame.dispatchEvent(forwarded)) key.preventDefault();
+              });
+            }}
             referrerPolicy="no-referrer"
             srcDoc={data.html}
           />

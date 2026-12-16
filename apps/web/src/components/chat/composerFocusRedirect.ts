@@ -1,4 +1,7 @@
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
+import { type ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
+import { questionBindings, questionOptionIndex } from "./questionShortcuts";
 import { eventDocument, isElementOfAnyWindow } from "~/lib/ownerWindow";
 
 export const TYPE_TO_FOCUS_EDITABLE_SELECTOR = [
@@ -73,16 +76,16 @@ function isSurfaceLauncherKey(event: KeyboardEvent): boolean {
   return key !== null && (launcherKeys?.includes(key) ?? false);
 }
 
-// ComposerPendingUserInputPanel listens on document bubble for 1-9 option
-// shortcuts, so leave active option digits alone instead of typing into the composer.
-function isPendingUserInputOptionKey(event: KeyboardEvent): boolean {
-  if (!/^[1-9]$/.test(event.key)) return false;
+function isPendingUserInputOptionKey(
+  event: KeyboardEvent,
+  bindings: ResolvedKeybindingsConfig,
+): boolean {
   const rawCount = eventDocument(event)
     .querySelector(`[${PENDING_USER_INPUT_OPTIONS_ATTRIBUTE}]`)
     ?.getAttribute(PENDING_USER_INPUT_OPTIONS_ATTRIBUTE);
   if (!rawCount) return false;
   const optionCount = Number.parseInt(rawCount, 10);
-  return Number.isInteger(optionCount) && Number.parseInt(event.key, 10) <= optionCount;
+  return questionOptionIndex(event, questionBindings(bindings, optionCount, false), false) >= 0;
 }
 
 function isKeyClaimedInPath(event: KeyboardEvent): boolean {
@@ -109,13 +112,17 @@ export function shouldRedirectInputToComposer(event: Event): boolean {
   return true;
 }
 
-export function shouldTypeToFocusComposer(event: KeyboardEvent): boolean {
+export function shouldTypeToFocusComposer(
+  event: KeyboardEvent,
+  bindings: ResolvedKeybindingsConfig,
+): boolean {
   if (event.isComposing) return false;
   if (event.metaKey || event.ctrlKey || event.altKey) return false;
   if (event.key.length !== 1) return false;
   if (!shouldRedirectInputToComposer(event)) return false;
   if (isSurfaceLauncherKey(event)) return false;
-  if (isPendingUserInputOptionKey(event)) return false;
+  if (isPendingUserInputOptionKey(event, bindings.length ? bindings : DEFAULT_RESOLVED_KEYBINDINGS))
+    return false;
   if (isKeyClaimedInPath(event)) return false;
 
   return true;

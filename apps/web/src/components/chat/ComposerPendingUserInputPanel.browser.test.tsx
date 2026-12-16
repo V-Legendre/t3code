@@ -1,4 +1,11 @@
 import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
+import { RegistryContext } from "@effect/atom-react";
+import { Atom, AtomRegistry } from "effect/reactivity";
+import {
+  compileResolvedKeybindingsConfig,
+  mergeWithDefaultKeybindings,
+} from "@t3tools/shared/keybindings";
+import { primaryServerKeybindingsAtom } from "../../state/server";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -131,6 +138,39 @@ it.each<{ focus: string; html: string; nested?: boolean; typed: string; toggles:
     expect("value" in focused ? focused.value : focused.textContent).toBe(typed);
   },
 );
+
+it("replaces the first option's defaults and badge without taking typed digits", async () => {
+  const bindings = mergeWithDefaultKeybindings(
+    compileResolvedKeybindingsConfig([{ key: "cmd+alt+1", command: "question.select1" }]),
+  );
+  const registry = AtomRegistry.make({
+    initialValues: [Atom.initialValue(primaryServerKeybindingsAtom, bindings)],
+  });
+  const toggle = vi.fn(() => true);
+  await using screen = await render(
+    <RegistryContext value={registry}>
+      <div contentEditable data-testid="composer-editor" role="textbox" aria-label="Answer" />
+      {panel(toggle)}
+    </RegistryContext>,
+  );
+  const answer = screen.getByLabelText("Answer").element();
+  answer.focus();
+  await expect.element(screen.getByText(/^(?:⌥⌘|Alt\+Meta\+|Meta\+Alt\+)1$/)).toBeVisible();
+  await userEvent.keyboard("1{Alt>}1{/Alt}");
+  expect(toggle).not.toHaveBeenCalled();
+  answer.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      bubbles: true,
+      cancelable: true,
+      code: "Digit1",
+      key: "¡",
+      metaKey: true,
+      altKey: true,
+    }),
+  );
+  expect(toggle.mock.calls).toEqual([["question", "Incremental"]]);
+  expect(answer.textContent).toContain("1");
+});
 
 function PanelWithChatShortcuts({
   composerKeys,

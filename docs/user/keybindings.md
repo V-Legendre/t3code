@@ -8,6 +8,8 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 ## Common composer shortcuts
 
+For Ask User, bind `question.select1` through `question.select9` to choose an option by position. For example, `{ "key": "mod+alt+1", "command": "question.select1" }` replaces all shortcuts for the first option. Each command works only while that option is available. Use a single shortcut with a modifier in the answer box. By default, use Alt+1–9 (also Control+1–9 on Mac) there, or type the digit outside text fields.
+
 | Action                      | Default         | Notes                                                                                                                                    |
 | --------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Start / finish dictation    | `mod+shift+d`   | `Esc` discards. See [Voice input](./voice-input.md).                                                                                     |
@@ -78,7 +80,7 @@ In **Settings → Keybindings**, record each combination in order, then tab out 
 
 Press `Cmd+K` on macOS (`Ctrl+K` elsewhere), release it, then press a letter. A hint shows the available sequences. Repeat the modifier in the second step if you want to hold it, for example `mod+k mod+p`. Use `space` for the spacebar.
 
-When a shortcut also starts a longer sequence, wait one second to run the shorter command (here, opening the palette). Escape, an unmatched key, or a focus change cancels the sequence. Sequences stay out of terminals, previews, dialogs and ordinary text fields. In the message composer, start with Cmd or Ctrl.
+Hold the shortcut to keep the choices visible. Once you release it, you have three seconds to choose the next key. When a shortcut also starts a longer sequence, the shorter command runs one second after release instead (here, opening the palette). Escape, an unmatched key, or a focus change cancels the sequence. Sequences stay out of terminals, previews, dialogs and ordinary text fields. In the message composer, start with Cmd or Ctrl.
 
 ### When conditions
 

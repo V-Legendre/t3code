@@ -1661,6 +1661,25 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  actionItems.push({
+    kind: "action",
+    value: "action:merlin-feedback",
+    searchTerms: [
+      "bug",
+      "frustration",
+      "feature request",
+      "feedback",
+      "idée",
+      "suggestion",
+      "issue",
+    ],
+    title: gt`Merlin: Open a public GitHub issue`,
+    icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await readLocalApi()?.shell.openExternal("https://github.com/V-Legendre/t3code/issues/new");
+    },
+  });
+
   if (triageEnvironmentId !== null && canTriage) {
     actionItems.push({
       kind: "action",
