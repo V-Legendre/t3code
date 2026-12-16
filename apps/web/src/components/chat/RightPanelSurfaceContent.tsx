@@ -133,6 +133,8 @@ export function RightPanelSurfaceContent(props: {
           surface={surface}
         />
       );
+    case "scholar":
+      return null;
     case "diff":
       return (
         <Suspense fallback={null}>

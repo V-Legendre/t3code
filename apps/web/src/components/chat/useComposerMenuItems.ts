@@ -9,13 +9,17 @@ import {
   matchComposerThreadItems,
 } from "@t3tools/client-runtime/composerThreadItems";
 import { useAtomValue } from "@effect/atom-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { serverEnvironment } from "~/state/server";
+import { useAtomCommand } from "~/state/use-atom-command";
+import { useStableCallback } from "../../hooks/useStableCallback";
 import type {
   EnvironmentId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   PullRequestListInput,
+  ScholarNote,
   ServerProvider,
   ThreadId,
   ThreadPullRequestLink,
@@ -68,6 +72,42 @@ const BTW_COMMAND_DESCRIPTION = msg("Same as /side");
 const CLEAR_COMMAND_DESCRIPTION = msg("Start a fresh session; earlier messages stay visible");
 const EMPTY_PULL_REQUEST_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> =
   [];
+
+function normalizeNoteText(text: string) {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function useScholarNotes(environmentId: EnvironmentId, requested: boolean) {
+  const allowed = useAtomValue(serverEnvironment.scholarLibrary.permissionAtom(environmentId));
+  const library = useAtomCommand(serverEnvironment.scholarLibrary, { reportFailure: false });
+  const [result, setResult] = useState<{
+    environmentId: EnvironmentId;
+    notes: readonly (typeof ScholarNote.Type)[] | null;
+  }>();
+  const load = useStableCallback(async (target: EnvironmentId, signal: AbortSignal) => {
+    const response = await library({ environmentId: target, input: {} }, { signal });
+    if (!signal.aborted) {
+      setResult({
+        environmentId: target,
+        notes: response._tag === "Success" ? response.value.notes : null,
+      });
+    }
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- one cancellable library read per mention, filtered locally
+  useEffect(() => {
+    if (!requested || !allowed) return;
+    const request = new AbortController();
+    void load(environmentId, request.signal).catch(() => {
+      if (!request.signal.aborted) setResult({ environmentId, notes: null });
+    });
+    return () => {
+      request.abort();
+      setResult(undefined);
+    };
+  }, [requested, allowed, environmentId, load]);
+  if (!allowed) return null;
+  return requested && result?.environmentId === environmentId ? result.notes : undefined;
+}
 
 /** Builds the @, /, $ and # suggestion lists, running the searches each trigger needs. */
 export function useComposerMenuItems({
@@ -133,7 +173,9 @@ export function useComposerMenuItems({
   const debouncedPullRequestTextQuery = useDebouncedValue(pullRequestTextQuery, 180);
   const settledPullRequestTextQuery =
     pullRequestTextQuery === debouncedPullRequestTextQuery ? pullRequestTextQuery : null;
-  const isPathTrigger = composerTriggerKind === "path";
+  const noteTrigger = pathTriggerQuery.startsWith("note:");
+  const notes = useScholarNotes(environmentId, noteTrigger);
+  const isPathTrigger = composerTriggerKind === "path" && !noteTrigger;
   const environmentThreadShells = useVisibleThreadShells(isPathTrigger);
   const projects = useProjects();
   // Mounts older settled threads matching the mention, here and on linked machines, which shells
@@ -221,6 +263,24 @@ export function useComposerMenuItems({
 
   const items = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
+    if (noteTrigger) {
+      const query = normalizeNoteText(pathTriggerQuery.slice("note:".length));
+      return (notes ?? [])
+        .filter(
+          (note) =>
+            (note.state ?? "active") === "active" &&
+            normalizeNoteText(`${note.title} ${note.id} ${note.project ?? ""}`).includes(query),
+        )
+        .slice(0, 20)
+        .map((note) => ({
+          type: "scholar-note",
+          id: `scholar-note:${environmentId}:${note.id}`,
+          environmentId,
+          noteId: note.id,
+          label: note.title,
+          description: gt`Scholar Ledger · ${{ id: note.id }}`,
+        }));
+    }
     if (composerTrigger.kind === "path") {
       return [
         ...matchComposerThreadItems(
@@ -438,7 +498,7 @@ export function useComposerMenuItems({
     return [];
   })();
   const isLoading =
-    (composerTriggerKind === "path" && workspaceEntries.isPending) ||
+    (isPathTrigger && workspaceEntries.isPending) ||
     ((composerTriggerKind === "skill" || composerTriggerKind === "slash-command") &&
       workspaceSkillsScanning) ||
     (composerTriggerKind === "pull-request" &&
@@ -449,6 +509,11 @@ export function useComposerMenuItems({
         pullRequestTriggerNumber !== debouncedPullRequestNumber ||
         exactPullRequestLookup.isPending));
   const emptyState = (() => {
+    if (noteTrigger) {
+      if (notes === null) return gt`Could not load personal notes.`;
+      if (notes === undefined) return gt`Loading personal notes...`;
+      return gt`No matching personal notes.`;
+    }
     if (composerTriggerKind === "skill") {
       return gt`No skills found. Try / to browse provider commands.`;
     }

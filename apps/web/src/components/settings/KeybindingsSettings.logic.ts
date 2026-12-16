@@ -594,6 +594,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, Parameters<MessageResolv
   "pullRequest.copyNumber": msg("Pull Request: Copy Number"),
   "pullRequest.openList": msg("Open pull requests"),
   "diff.toggle": msg("Diff: Toggle"),
+  "scholar.toggle": msg("Scholar Ledger"),
   "preview.toggle": msg("Preview: Toggle"),
   "preview.refresh": msg("Preview: Refresh"),
   "preview.zoomIn": msg("Preview: Zoom In"),

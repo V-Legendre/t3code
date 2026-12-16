@@ -183,6 +183,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    the variables and Settings -> Appearance can override them at runtime. The
    default stacks are mirrored in `appearanceFonts.ts`. */
 @theme {
+  --color-scholar-paper: light-dark(#f7efdc, #282622);
+  --color-scholar-ink: light-dark(#282623, #eee7da);
+  --color-scholar-red: light-dark(#923e30, #efa896);
   --font-sans:
     -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono:

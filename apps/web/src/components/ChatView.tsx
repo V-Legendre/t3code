@@ -84,6 +84,8 @@ import {
 import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import { useChatShortcuts } from "./chat/useChatShortcuts";
+import { openScholar } from "./chat/scholarStore";
+import { ScholarPanel } from "./chat/ScholarPanel";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
 import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";
@@ -1338,7 +1340,9 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelState = poppedOut
     ? withoutConversationSurfaces(storedRightPanelState)
     : storedRightPanelState;
-  const shouldUsePlanSidebarSheet = prefersPlanSidebarSheet && rightPanelState.maximized !== true;
+  const shouldUsePlanSidebarSheet =
+    prefersPlanSidebarSheet &&
+    (rightPanelState.maximized !== true || rightPanelState.activeSurfaceId === "scholar");
   const activeRightPanelSurface = rightPanelState.isOpen
     ? (rightPanelState.surfaces.find((surface) => surface.id === rightPanelState.activeSurfaceId) ??
       null)
@@ -3226,6 +3230,15 @@ export default function ChatView(props: ChatViewProps) {
     setTerminalUiLaunchContext(null);
   }
 
+  const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
+  // An optimistic message stops counting once the server has it.
+  const hasQueuedTurns =
+    queuedRunCount > 0 ||
+    optimisticUserMessages.some(
+      (message) =>
+        message.inputIntent === "queued_turn" &&
+        !serverProjection?.messages.some((committed) => committed.id === message.id),
+    );
   const getShortcutContext = (target?: EventTarget | null) => {
     // Each window has its own focus: a thread pop-out's terminal and panel are in its window.
     const activeElement = ownerDocument.activeElement;
@@ -3275,12 +3288,27 @@ export default function ChatView(props: ChatViewProps) {
     if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
   });
 
+  const canReadScholar = useAtomValue(
+    serverEnvironment.scholarLibrary.permissionAtom(environmentId),
+  );
   useChatShortcuts({
     enabled: activeThreadId !== null && !backgroundThread,
     embedded,
     composerElement: composerOverlayElement,
     keybindings,
     scriptKeybindings,
+    paletteContext: {
+      canInterruptRunningThread,
+      canOperateTerminal,
+      canOperateThread,
+      canOperatePreview,
+      canChangeEnvironment,
+      hasQueuedTurns,
+      composerMounted,
+      canShowDiff: diffAvailable || diffOpen,
+      canMaximizeRightPanel: !rightPanelOpen || canMaximizeRightPanel,
+      canTogglePreview: isServerThread && (canOperatePreview || previewPanelOpen),
+    },
     getShortcutContext,
     threadFindActive: isThreadFindActive,
     composerRef,
@@ -3293,6 +3321,10 @@ export default function ChatView(props: ChatViewProps) {
       ...terminalShortcuts,
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
+      "scholar.toggle": ({ event }) => {
+        if (embedded || !canReadScholar) return false;
+        if (!event.repeat) openScholar(routeThreadRef);
+      },
       "rightPanel.close": ({ event }) => {
         if (!activeRightPanelSurface) return false;
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
@@ -3793,16 +3825,6 @@ export default function ChatView(props: ChatViewProps) {
 
   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
   const hasThreadNow = attentionNow !== null || workNow !== null || goalNow !== null;
-  const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
-  // The queue control is mounted for every server thread but joins the footer only while it shows
-  // something, by its own rule: an optimistic message stops counting once the server has it.
-  const hasQueuedTurns =
-    queuedRunCount > 0 ||
-    optimisticUserMessages.some(
-      (message) =>
-        message.inputIntent === "queued_turn" &&
-        !serverProjection?.messages.some((committed) => committed.id === message.id),
-    );
   const scrollToEndSummary =
     [
       childInputNow?.waitingLabel ?? null,
@@ -4822,6 +4844,36 @@ export default function ChatView(props: ChatViewProps) {
           sideChatAvailable={sideChat.available}
           sideChatDisabledReason={sideChatDisabledReason}
         >
+          {canReadScholar &&
+            renderedRightPanelSurfaces.some((surface) => surface.kind === "scholar") && (
+              <ScholarPanel
+                key={routeThreadKey}
+                environmentId={environmentId}
+                threadKey={routeThreadKey}
+                active={renderedRightPanelSurface?.kind === "scholar"}
+                onInsert={(text) => {
+                  const composer = composerRef.current;
+                  if (
+                    !composer?.insertTextAtEnd(
+                      (composer.getSendContext().prompt ? "\n\n" : "") + text,
+                      {
+                        ensureLeadingBoundary: true,
+                      },
+                    )
+                  ) {
+                    toastManager.add({
+                      type: "error",
+                      title: gt`Unable to add to chat`,
+                      description: gt`The composer is busy; try again once it is ready.`,
+                    });
+                    return;
+                  }
+                  if (rightPanelMaximized) toggleRightPanelMaximizedStable();
+                  if (shouldUsePlanSidebarSheet) closePreviewPanelStable();
+                  scheduleComposerFocusStable();
+                }}
+              />
+            )}
           {rightPanelContent}
         </ChatRightPanel>
       ) : null}

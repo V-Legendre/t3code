@@ -1,4 +1,18 @@
 {
+  "277766b78fa1a98c": "Scholar Ledger",
+  "dac859f03d2eab0b": "Buscar notas",
+  "65bed6d42a3464bd": "Nota anterior",
+  "c05892adfa601091": "Nota siguiente",
+  "f5ba2f4789987ae6": "Abrir nota",
+  "1f63a1430d50d1fb": "No se pudo abrir la nota. Comprueba su generación en el servidor.",
+  "be9a78eeba8edbae": "No se pudieron cargar las notas compartidas. Comprueba scholar shared --json en el servidor.",
+  "6e89b344cabd0e02": "No se pudo cargar Scholar Ledger. Comprueba scholar list --json en el servidor.",
+  "7e3c8b7ced18a99f": "Hilo original",
+  "47d07cf021f6c718": "Preparar publicación",
+  "e7565d35f26d8eed": "Preparar retirada del sitio",
+  "5b7a10450b9b39b8": "Sin resultados",
+  "bbbd136830f44c8a": "Aún no hay notas",
+  "f2271f7fc4d77b6b": "Compartida localmente",
   "a412efdadf33bfca": "Este modelo admite audio. Puedes activar el audio original en los ajustes de voz.",
   "86e2b95d33827ca8": "Ajustes de voz",
   "fb3692e31c480e22": "Grabar audio",
@@ -8387,7 +8401,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8396,7 +8414,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -11486,9 +11508,13 @@
   "7622fc5f36567f48": "Hacer una pregunta aparte en un chat lateral nuevo",
   "fc03ea4f0b8998b7": "Igual que /side",
   "cdba0f49a3696806": "Iniciar una sesión nueva; los mensajes anteriores siguen visibles",
+  "4dd46c85c45d14dd": ["Scholar Ledger · ", ["id"]],
   "5b64e8bec77304dd": "Ejecutar comando del proveedor",
   "e9be2b28ba668425": ["Skill de ", ["scope"]],
   "574819fc38a37ad1": "Ejecutar skill del proveedor",
+  "0b50fb58765b8c47": "No se pudieron cargar las notas personales.",
+  "7882b1f8adcbd7cd": "Cargando notas personales…",
+  "f8da9a5400d27939": "No hay notas personales que coincidan.",
   "aa0675d23935cd93": "Las pull requests no están disponibles para este proyecto.",
   "610ce77f05bd78b8": "No se pudieron leer las pull requests de este proyecto.",
   "a43cf2a1a5360b1d": ["Ninguna pull request coincide con ", ["query"], "."],
@@ -12227,6 +12253,14 @@
   "b4a42c255cfd77b7": "Texto de la alerta",
   "e17631514b1249e7": "Enviar",
   "abf353ad9fc0ef97": "Desconocido",
+  "5d70d8f4b4a9f151": "Notas",
+  "512c0fd8ae5f4b68": "Archivadas",
+  "4fb7ff89f6c5f46c": "Papelera",
+  "8d568a8439e31cbb": [
+    "¿Mover «",
+    ["title"],
+    "» a la papelera personal? Las copias publicadas seguirán en línea."
+  ],
   "0765135698602fa1": "Latitud",
   "36a71e4aa21e0b7a": "Longitud",
   "90487122b9954f87": "Ubicación predefinida",
@@ -13610,7 +13644,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15260,7 +15304,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15293,10 +15344,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -15985,7 +16050,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -16734,6 +16808,7 @@
   "73dca59d0f6bef83": "falló",
   "fb297f2e39e7f83f": "Conectado o ya disponible localmente en cada entorno seleccionado.",
   "cbc8c349c33c0b8b": "Más",
+  "120eb06b162f0b8e": "Este hilo",
   "53a7e2c8c19a08f3": "Quitar",
   "a111e8475a8d7c76": "Simuladores locales",
   "636d82a780b3cda2": "Simuladores y emuladores instalados en la máquina de cada entorno.",
@@ -17994,6 +18069,8 @@
   "107ff5d9c23c6c12": "Fijar",
   "d2c450be66287f70": "Los proyectos fijados aparecen primero en los selectores de proyectos.",
   "3da73251e71a30f9": "Archivados",
+  "38cff4f1fa314e4a": "Restaurar",
+  "c7c8eb6f4bc36daa": "Mover a la papelera",
   "cae1a7e34f4bb4f7": "Oculto en los selectores de proyectos. Se conservan los hilos y archivos.",
   "ae211d5b43d0bd29": "Oculta el proyecto en los selectores de proyectos. Se conservan los hilos y archivos.",
   "40149cfc72f02040": "No se pudo archivar el proyecto",
@@ -18898,6 +18975,7 @@
   "96f46fc6fb6f61f4": ["Editar ", ["label"]],
   "a6163bffd6001d73": "Añadir un proveedor de 1Password",
   "bb3d45845cb2f870": "Personal",
+  "cc059f86f0920d11": "Compartidas",
   "bfea440b9c1f4c9d": "Guardar cambios",
   "8fce5b783b71ed3f": [
     "Las variables de proveedor de ",

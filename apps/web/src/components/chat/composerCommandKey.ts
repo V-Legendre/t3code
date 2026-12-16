@@ -289,6 +289,9 @@ export function composerCommandKeyHandler(input: {
         onSelectComposerItem(selectedItem);
         return true;
       }
+      if (key === "Enter" && trigger.kind === "path" && trigger.query.startsWith("note:")) {
+        return true;
+      }
     }
     const acceptedSuggestion = promptSuggestionToAccept(promptSuggestion, promptRef.current);
     if (

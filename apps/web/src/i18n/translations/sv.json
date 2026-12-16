@@ -1,4 +1,18 @@
 {
+  "277766b78fa1a98c": "Scholar Ledger",
+  "dac859f03d2eab0b": "Sök anteckningar",
+  "65bed6d42a3464bd": "Föregående anteckning",
+  "c05892adfa601091": "Nästa anteckning",
+  "f5ba2f4789987ae6": "Öppna anteckning",
+  "1f63a1430d50d1fb": "Kunde inte öppna anteckningen. Kontrollera bygget på servern.",
+  "be9a78eeba8edbae": "Det gick inte att läsa in delade anteckningar. Kontrollera scholar shared --json på servern.",
+  "6e89b344cabd0e02": "Kunde inte läsa in Scholar Ledger. Kontrollera scholar list --json på servern.",
+  "7e3c8b7ced18a99f": "Ursprunglig tråd",
+  "47d07cf021f6c718": "Förbered publicering",
+  "e7565d35f26d8eed": "Förbered avpublicering",
+  "5b7a10450b9b39b8": "Inga resultat",
+  "bbbd136830f44c8a": "Inga anteckningar ännu",
+  "f2271f7fc4d77b6b": "Delad lokalt",
   "a412efdadf33bfca": "Den här modellen stöder ljud. Du kan aktivera originalljud i röstinställningarna.",
   "86e2b95d33827ca8": "Röstinställningar",
   "fb3692e31c480e22": "Spela in ljud",
@@ -8325,7 +8339,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8334,7 +8352,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäranden", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -11446,9 +11468,13 @@
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "fc03ea4f0b8998b7": "Samma som /side",
   "cdba0f49a3696806": "Starta en ny session; tidigare meddelanden förblir synliga",
+  "4dd46c85c45d14dd": ["Scholar Ledger · ", ["id"]],
   "5b64e8bec77304dd": "Kör leverantörskommando",
   "e9be2b28ba668425": [["scope"], "-färdighet"],
   "574819fc38a37ad1": "Kör leverantörsfärdighet",
+  "0b50fb58765b8c47": "Det gick inte att läsa in personliga anteckningar.",
+  "7882b1f8adcbd7cd": "Läser in personliga anteckningar…",
+  "f8da9a5400d27939": "Inga matchande personliga anteckningar.",
   "aa0675d23935cd93": "Pull requests är inte tillgängliga för det här projektet.",
   "610ce77f05bd78b8": "Pull requests kunde inte läsas för det här projektet.",
   "a43cf2a1a5360b1d": ["Ingen pull request matchar ", ["query"], "."],
@@ -12173,6 +12199,14 @@
   "b4a42c255cfd77b7": "Aviseringstext",
   "e17631514b1249e7": "Skicka",
   "abf353ad9fc0ef97": "Okänd",
+  "5d70d8f4b4a9f151": "Anteckningar",
+  "512c0fd8ae5f4b68": "Arkiv",
+  "4fb7ff89f6c5f46c": "Papperskorg",
+  "8d568a8439e31cbb": [
+    "Flytta ”",
+    ["title"],
+    "” till din papperskorg? Publicerade kopior ligger kvar på nätet."
+  ],
   "0765135698602fa1": "Latitud",
   "36a71e4aa21e0b7a": "Longitud",
   "90487122b9954f87": "Platsförval",
@@ -13546,7 +13580,17 @@
   "ec4bf0bce12d6b9c": "Länkar...",
   "3e42814d5a07cf27": "Länka",
   "2fa87a620c5db1e0": "Länka pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " vill merga in i ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0132728080519974": [
     "Kunde inte kopiera länken till ",
@@ -15197,7 +15241,14 @@
   "90084d8fffa782d8": "Länkad av dig",
   "d7ed527e069220cf": "Skapad från den här tråden",
   "8f6d43742110dd63": "Länkad av agenten",
-  "a3d03da7c8b9912e": ["länkad", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Hittad i stacken",
   "edd5611a96a67013": "Avfärdad",
   "3d6039f3e56f6448": "Väntar på värdens status",
@@ -15229,10 +15280,24 @@
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " länkad"], "other": [["count"], " länkade"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " öppen"], "other": [["count"], " öppna"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
   "15a560968264b0ed": "Öppna",
@@ -15910,7 +15975,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -16659,6 +16733,7 @@
   "73dca59d0f6bef83": "misslyckades",
   "fb297f2e39e7f83f": "Ansluten eller redan tillgänglig lokalt i varje vald miljö.",
   "cbc8c349c33c0b8b": "Mer",
+  "120eb06b162f0b8e": "Den här tråden",
   "53a7e2c8c19a08f3": "Ta bort",
   "a111e8475a8d7c76": "Lokala simulatorer",
   "636d82a780b3cda2": "Simulatorer och emulatorer installerade på varje miljös egen dator.",
@@ -17894,6 +17969,8 @@
   "107ff5d9c23c6c12": "Fäst",
   "d2c450be66287f70": "Fästa projekt visas först i projektväljare.",
   "3da73251e71a30f9": "Arkiv",
+  "38cff4f1fa314e4a": "Återställ",
+  "c7c8eb6f4bc36daa": "Flytta till papperskorgen",
   "cae1a7e34f4bb4f7": "Dold i projektväljare. Trådar och filer behålls.",
   "ae211d5b43d0bd29": "Döljer projektet i projektväljare. Trådar och filer behålls.",
   "40149cfc72f02040": "Kunde inte arkivera projektet",
@@ -18793,6 +18870,7 @@
   "96f46fc6fb6f61f4": ["Redigera ", ["label"]],
   "a6163bffd6001d73": "Lägg till en 1Password-leverantör",
   "bb3d45845cb2f870": "Personlig",
+  "cc059f86f0920d11": "Delade",
   "bfea440b9c1f4c9d": "Spara ändringar",
   "8fce5b783b71ed3f": [
     "Leverantörsvariabler på ",

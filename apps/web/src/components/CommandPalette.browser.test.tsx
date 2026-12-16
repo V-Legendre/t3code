@@ -10,6 +10,11 @@ import { removeLocalStorageItem } from "../hooks/useLocalStorage";
 import { makeThreadFixture } from "../test-fixtures";
 import type { Project, Thread } from "../types";
 import { CommandPalette } from "./CommandPalette";
+import { FocusedHandoffHost } from "./chat/FocusedHandoff";
+import { registerCommands } from "../shortcuts/dispatcher";
+import { installCommandPaletteCommands } from "../shortcuts/commandPaletteCommands";
+import { primaryServerKeybindingsAtom } from "../state/server";
+import { appAtomRegistry, AppAtomRegistryProvider } from "../rpc/atomRegistry";
 
 const entities = vi.hoisted(() => ({
   projects: [] as ReadonlyArray<Project>,
@@ -23,12 +28,20 @@ vi.mock("../state/server", async (original) => {
   const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
   const { THREAD_JUMP_KEYBINDING_COMMANDS } = await import("@t3tools/contracts");
   // The default jump bindings are desktop-only; these hold in the browser too.
-  const jumpBindings = compileResolvedKeybindingsConfig(
-    THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
+  const jumpBindings = compileResolvedKeybindingsConfig([
+    ...THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
       key: `mod+${index + 1}`,
       command,
     })),
-  );
+    { key: "mod+shift+p", command: "commandPalette.toggle", when: "!terminalFocus" },
+    {
+      key: "alt+mod+t h",
+      command: "thread.focusedHandoff",
+      when: "isMac && !terminalFocus && !previewFocus",
+    },
+    { key: "mod+g s", command: "sidebar.toggle", when: "editableFocus" },
+    { key: "mod+g b", command: "sidebar.toggle", when: "editableFocus" },
+  ]);
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(jumpBindings) };
 });
 vi.mock("../hooks/useHandleNewThread", async (original) => {
@@ -46,6 +59,11 @@ vi.mock("../state/entities", async (original) => ({
   ...(await original<typeof import("../state/entities")>()),
   useProjects: () => entities.projects,
   useVisibleThreadShells: () => entities.threads,
+  readThreadShell: () => entities.activeThread ?? null,
+}));
+vi.mock("../state/session", async (original) => ({
+  ...(await original<typeof import("../state/session")>()),
+  readEnvironmentScope: () => true,
 }));
 
 function setup(state: Partial<typeof entities> = {}) {
@@ -74,6 +92,62 @@ function makeProject(title: string): Project {
 }
 
 describe("CommandPalette open intents", () => {
+  it("finds the active thread's focused handoff in English from a French palette", async () => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const activeThread = makeThreadFixture({
+      id: ThreadId.make("handoff-source"),
+      environmentId: EnvironmentId.make("local"),
+    });
+    setup({ activeThread, threads: [activeThread] });
+    await using screen = await render(
+      <CommandPalette>
+        <AppAtomRegistryProvider>
+          <FocusedHandoffHost />
+        </AppAtomRegistryProvider>
+      </CommandPalette>,
+      { locale: "fr" },
+    );
+    using commands = new DisposableStack();
+    commands.defer(installCommandPaletteCommands(screen.router!));
+    await userEvent.keyboard("{Meta>}{Shift>}p{/Shift}{/Meta}");
+    await expect.element(page.getByTestId("command-palette")).toBeVisible();
+    await userEvent.keyboard("handoff");
+    const option = page.getByRole("option", { name: /Passage de relais ciblé/ });
+    await expect.element(option).toBeVisible();
+    await userEvent.fill(page.getByRole("combobox"), ">focused handoff");
+    await option.click();
+    await expect
+      .element(page.getByRole("dialog", { name: /Passage de relais ciblé/ }))
+      .toBeVisible();
+    await userEvent.keyboard("{Escape}");
+  });
+
+  it("runs a sequence once against the editable opener after the palette releases focus", async () => {
+    setup();
+    await using _screen = await render(
+      <CommandPalette>
+        <input aria-label="Opener" />
+      </CommandPalette>,
+    );
+    const opener = page.getByRole("textbox", { name: "Opener" }).element();
+    const targets: EventTarget[] = [];
+    using _scope = {
+      [Symbol.dispose]: registerCommands(
+        {
+          "sidebar.toggle": (event) => {
+            event.preventDefault();
+            if (event.target) targets.push(event.target);
+          },
+        },
+        { keybindings: () => appAtomRegistry.get(primaryServerKeybindingsAtom) },
+      ),
+    };
+    await page.getByRole("textbox", { name: "Opener" }).click();
+    openCommandPalette({ query: ">sidebar.toggle" });
+    await page.getByRole("option", { name: /Sidebar/ }).click();
+    await vi.waitFor(() => expect(targets).toEqual([opener]));
+    expect(document.activeElement).toBe(opener);
+  });
   it("opens a searched project's latest listed thread, not a newer subagent, delegated task, or parked thread", async () => {
     const environmentId = EnvironmentId.make("local");
     const projectId = ProjectId.make("acme");

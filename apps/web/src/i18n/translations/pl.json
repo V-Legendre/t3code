@@ -1,4 +1,18 @@
 {
+  "277766b78fa1a98c": "Scholar Ledger",
+  "dac859f03d2eab0b": "Szukaj notatek",
+  "65bed6d42a3464bd": "Poprzednia notatka",
+  "c05892adfa601091": "Następna notatka",
+  "f5ba2f4789987ae6": "Otwórz notatkę",
+  "1f63a1430d50d1fb": "Nie można otworzyć notatki. Sprawdź jej kompilację na serwerze.",
+  "be9a78eeba8edbae": "Nie udało się wczytać udostępnionych notatek. Sprawdź scholar shared --json na serwerze.",
+  "6e89b344cabd0e02": "Nie można wczytać Scholar Ledger. Sprawdź scholar list --json na serwerze.",
+  "7e3c8b7ced18a99f": "Pierwotny wątek",
+  "47d07cf021f6c718": "Przygotuj publikację",
+  "e7565d35f26d8eed": "Przygotuj wycofanie publikacji",
+  "5b7a10450b9b39b8": "Brak wyników",
+  "bbbd136830f44c8a": "Nie ma jeszcze notatek",
+  "f2271f7fc4d77b6b": "Udostępniono lokalnie",
   "a412efdadf33bfca": "Ten model obsługuje dźwięk. W ustawieniach głosu możesz włączyć oryginalne audio.",
   "86e2b95d33827ca8": "Ustawienia głosu",
   "fb3692e31c480e22": "Nagraj dźwięk",
@@ -9283,7 +9297,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9292,7 +9310,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9301,7 +9323,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9310,7 +9336,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -12536,9 +12566,13 @@
   "7622fc5f36567f48": "Zadaj pytanie poboczne w nowym czacie bocznym",
   "fc03ea4f0b8998b7": "To samo co /side",
   "cdba0f49a3696806": "Rozpocznij nową sesję; wcześniejsze wiadomości pozostają widoczne",
+  "4dd46c85c45d14dd": ["Scholar Ledger · ", ["id"]],
   "5b64e8bec77304dd": "Uruchom polecenie dostawcy",
   "e9be2b28ba668425": ["umiejętność ", ["scope"]],
   "574819fc38a37ad1": "Uruchom umiejętność dostawcy",
+  "0b50fb58765b8c47": "Nie udało się wczytać osobistych notatek.",
+  "7882b1f8adcbd7cd": "Wczytywanie osobistych notatek…",
+  "f8da9a5400d27939": "Brak pasujących osobistych notatek.",
   "aa0675d23935cd93": "Pull requesty nie są dostępne dla tego projektu.",
   "610ce77f05bd78b8": "Nie udało się odczytać pull requestów dla tego projektu.",
   "a43cf2a1a5360b1d": ["Żaden pull request nie pasuje do ", ["query"], "."],
@@ -13296,6 +13330,14 @@
   "b4a42c255cfd77b7": "Tekst alertu",
   "e17631514b1249e7": "Wyślij",
   "abf353ad9fc0ef97": "Nieznane",
+  "5d70d8f4b4a9f151": "Notatki",
+  "512c0fd8ae5f4b68": "Archiwum",
+  "4fb7ff89f6c5f46c": "Kosz",
+  "8d568a8439e31cbb": [
+    "Przenieść „",
+    ["title"],
+    "” do osobistego kosza? Opublikowane kopie pozostaną online."
+  ],
   "0765135698602fa1": "Szerokość",
   "36a71e4aa21e0b7a": "Długość",
   "90487122b9954f87": "Preset lokalizacji",
@@ -14752,7 +14794,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -16598,7 +16650,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17373,7 +17432,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -18169,6 +18233,7 @@
   "73dca59d0f6bef83": "niepowodzenie",
   "fb297f2e39e7f83f": "Połączono lub już dostępne lokalnie na każdym wybranym środowisku.",
   "cbc8c349c33c0b8b": "Więcej",
+  "120eb06b162f0b8e": "Ten wątek",
   "53a7e2c8c19a08f3": "Usuń",
   "a111e8475a8d7c76": "Symulatory lokalne",
   "636d82a780b3cda2": "Symulatory i emulatory zainstalowane na komputerze każdego środowiska.",
@@ -19464,6 +19529,8 @@
   "107ff5d9c23c6c12": "Przypnij",
   "d2c450be66287f70": "Przypięte projekty są pierwsze w selektorach projektów.",
   "3da73251e71a30f9": "Archiwizuj",
+  "38cff4f1fa314e4a": "Przywróć",
+  "c7c8eb6f4bc36daa": "Przenieś do kosza",
   "cae1a7e34f4bb4f7": "Ukryte w selektorach projektów. Wątki i pliki są zachowane.",
   "ae211d5b43d0bd29": "Ukrywa projekt w selektorach projektów. Wątki i pliki są zachowane.",
   "40149cfc72f02040": "Nie udało się zarchiwizować projektu",
@@ -20378,6 +20445,7 @@
   "96f46fc6fb6f61f4": ["Edytuj ", ["label"]],
   "a6163bffd6001d73": "Dodaj dostawcę 1Password",
   "bb3d45845cb2f870": "Osobiste",
+  "cc059f86f0920d11": "Udostępnione",
   "bfea440b9c1f4c9d": "Zapisz zmiany",
   "8fce5b783b71ed3f": [
     "Zmienne dostawcy w ",

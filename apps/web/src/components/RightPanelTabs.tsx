@@ -48,6 +48,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileDiff,
+  BookOpen,
   Files,
   Globe2,
   MessagesSquare,
@@ -659,6 +660,8 @@ function surfaceTitle(
   resolve: MessageResolver = mSource,
 ): string {
   switch (surface.kind) {
+    case "scholar":
+      return resolve(msg("Scholar Ledger"));
     case "diff":
       return resolve(msg("Diff"));
     case "files":
@@ -755,6 +758,8 @@ function SurfaceIcon({
   switch (surface.kind) {
     case "preview":
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
+    case "scholar":
+      return <BookOpen className="size-3 shrink-0 text-scholar-red" />;
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
     case "files":

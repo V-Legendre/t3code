@@ -66,7 +66,7 @@ const SKIPPED: ReadonlySet<ThreadActionMenuId> = new Set([
 ]);
 
 const SEARCH_TERMS: Partial<Record<ThreadActionMenuId, ReadonlyArray<string>>> = {
-  "focused-handoff": ["handoff", "fork"],
+  "focused-handoff": ["handoff", "passage de relais ciblé", "fork"],
   popout: ["popout", "pop out", "detach", "window", "new window", "main window"],
 };
 

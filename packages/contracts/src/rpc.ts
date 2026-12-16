@@ -627,6 +627,8 @@ export const WS_METHODS = {
 
   serverProbe: "server.probe",
   serverGetConfig: "server.getConfig",
+  scholarLibrary: "scholar.library",
+  scholarUpdate: "scholar.update",
   serverGetNpmRelease: "server.getNpmRelease",
   serverRefreshProviders: "server.refreshProviders",
   toolsList: "tools.list",
@@ -813,6 +815,41 @@ const WsServerProbeRpc = Rpc.make(WS_METHODS.serverProbe, {
     serverTime: Schema.optionalKey(IsoDateTime),
   }),
   error: EnvironmentAuthorizationError,
+});
+
+export const ScholarNoteId = Schema.String.check(Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/));
+export const ScholarNote = Schema.Struct({
+  id: ScholarNoteId,
+  threadId: Schema.optional(ThreadId),
+  environmentId: Schema.optional(EnvironmentId),
+  section: Schema.optional(Schema.String),
+  labels: Schema.optional(Schema.Array(Schema.String)),
+  state: Schema.optional(Schema.Literals(["active", "archived", "trash"])),
+  title: Schema.String,
+  project: Schema.optional(Schema.NullOr(Schema.String)),
+  updatedAt: Schema.String,
+  status: Schema.Literals(["personal", "shared-local", "unknown", "shared"]),
+});
+export class ScholarLibraryError extends Schema.TaggedError<ScholarLibraryError>()(
+  "ScholarLibraryError",
+  { message: Schema.String },
+) {}
+export const ScholarUpdate = Schema.Struct({
+  id: ScholarNoteId,
+  action: Schema.Literals(["archive", "restore", "trash"]),
+});
+const WsScholarUpdateRpc = Rpc.make(WS_METHODS.scholarUpdate, {
+  payload: ScholarUpdate,
+  success: Schema.Void,
+  error: Schema.Union([ScholarLibraryError, EnvironmentAuthorizationError]),
+});
+const WsScholarLibraryRpc = Rpc.make(WS_METHODS.scholarLibrary, {
+  payload: Schema.Struct({
+    id: Schema.optional(ScholarNoteId),
+    shared: Schema.optional(Schema.Boolean),
+  }),
+  success: Schema.Struct({ notes: Schema.Array(ScholarNote), html: Schema.NullOr(Schema.String) }),
+  error: Schema.Union([ScholarLibraryError, EnvironmentAuthorizationError]),
 });
 
 const WsServerGetConfigRpc = Rpc.make(WS_METHODS.serverGetConfig, {
@@ -2735,6 +2772,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsGuestShareCreateRpc,
   WsServerProbeRpc,
   WsServerGetConfigRpc,
+  WsScholarLibraryRpc,
+  WsScholarUpdateRpc,
   WsServerRefreshProvidersRpc,
   WsToolsListRpc,
   WsToolsAgentMcpServersRpc,

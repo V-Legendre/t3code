@@ -2,7 +2,16 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { focusDestinations, focusLabels } from "../lib/workspaceDestinations";
 import { dispatchMenuAction } from "../shortcuts/dispatcher";
 import { gitCommands, gitLabels, useGitPaletteTarget } from "../lib/gitCommands";
-import { GitCommitIcon } from "lucide-react";
+import { GitCommitIcon, GitBranchIcon, KeyboardIcon } from "lucide-react";
+import { resolveProjectScripts } from "@t3tools/shared/projectScripts";
+import { projectScriptIdFromCommand } from "../projectScripts";
+import { useClosedViewStore } from "../closedViewStore";
+import { useThreadUndoNotice } from "../hooks/showThreadUndoNotice";
+import { additionalPaletteCommands, withShortcutTerms } from "./CommandPaletteShortcuts";
+import { commandLabel } from "./settings/KeybindingsSettings.logic";
+import { keybindingSearchAnchorId } from "./settings/settingsSearch";
+import { isAppModalPage } from "./sidebar/mainAppLocation";
+import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPickerVisibility";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
@@ -104,6 +113,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -127,7 +137,11 @@ import {
   copyPromptLink,
   promptLinkRepositoryOf,
 } from "./promptLinks/copyPromptLink";
-import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
+import {
+  updateClientSettings,
+  useClientSettings,
+  useEnvironmentSettings,
+} from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { readLocalApi } from "../localApi";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
@@ -188,6 +202,9 @@ import {
 } from "@t3tools/client-runtime/state/projects";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import {
+  afterPaletteClose,
+  hasPendingPaletteShortcut,
+  paletteShortcutContext,
   dispatchCommandPalette,
   getCommandPaletteReturnFocus,
   useCommandPaletteMount,
@@ -294,9 +311,14 @@ import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
+import { openScholar, useScholarActions } from "./chat/scholarStore";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
-import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
+import {
+  invokePaletteShortcut,
+  resolveShortcutCommand,
+  threadJumpIndexFromCommand,
+} from "../keybindings";
 import { CommandDialog, CommandDialogPopup, CommandFooterAction } from "./ui/command";
 import { Button } from "./ui/button";
 import { stackedThreadToast, toastManager } from "./ui/toast";
@@ -433,6 +455,7 @@ function CommandPaletteDialog(props: {
       data-palette-mode={props.mode}
       data-testid="command-palette"
       finalFocus={() => {
+        if (hasPendingPaletteShortcut()) return false;
         if (restoreWorkspaceFocusFromPalette()) return false;
         const returnFocus = getCommandPaletteReturnFocus();
         if (returnFocus === false) return false;
@@ -567,7 +590,7 @@ function OpenCommandPaletteDialog(props: {
   });
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
+  const settingsItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
   const paletteRouteTarget = useThreadRouteTarget();
@@ -599,7 +622,8 @@ function OpenCommandPaletteDialog(props: {
       )
     : undefined;
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
-  const activeThreadServerConfig = useServerConfigs().get(
+  const serverConfigs = useServerConfigs();
+  const activeThreadServerConfig = serverConfigs.get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
   );
   const canShareActiveThreadWithGuest = useAtomValue(
@@ -963,6 +987,14 @@ function OpenCommandPaletteDialog(props: {
     currentProjectId,
   );
   const currentProjectCwd = currentProject?.workspaceRoot ?? null;
+  const scriptEnvironment = currentProjectEnvironmentId ?? ("" as EnvironmentId);
+  const projectSettings = useEnvironmentSettings(scriptEnvironment);
+  const canUndo = useThreadUndoNotice((state) => state.notice !== null);
+  const pickerMounted = useSyncExternalStore(subscribeToModelPickerVisibility, isModelPickerOpen);
+  const hasHistory = useClosedViewStore((state) => state.entries.length > 0);
+  const pullRequestOpen = useRightPanelStore(
+    (state) => selectActiveRightPanel(state.byThreadKey, referencePanelRef) === "pull-request",
+  );
   const currentThreadActionItems = useCommandPaletteThreadActions({
     threadRef: activeThread ? scopeThreadRef(activeThread.environmentId, activeThread.id) : null,
     projectCwd: currentProjectCwd,
@@ -1895,6 +1927,58 @@ function OpenCommandPaletteDialog(props: {
   }
 
   actionItems.push(...currentThreadActionItems);
+  if (!currentThreadActionItems.some((item) => item.shortcutCommand === "thread.focusedHandoff")) {
+    actionItems.push({
+      kind: "action",
+      value: "thread-action:focused-handoff",
+      title: commandLabel("thread.focusedHandoff", messages),
+      shortcutCommand: "thread.focusedHandoff",
+      description: <T>No active thread</T>,
+      searchTerms: ["handoff", "passage de relais ciblé"],
+      icon: <GitBranchIcon className={ITEM_ICON_CLASS} />,
+      disabled: true,
+      run: async () => {},
+    });
+  }
+
+  const scholarTarget = useScholarActions((state) => state.target);
+  const canReadScholar = useAtomValue(
+    serverEnvironment.scholarLibrary.permissionAtom(
+      previewPanelThreadRef?.environmentId ?? ("" as EnvironmentId),
+    ),
+  );
+  if (
+    previewPanelThreadRef &&
+    canReadScholar &&
+    pathname !== "/issues" &&
+    pathname !== "/pull-requests"
+  ) {
+    actionItems.push({
+      kind: "action",
+      value: "action:scholar",
+      searchTerms: ["scholar ledger", "notes", "library", "bibliothèque", "études"],
+      title: gt`Scholar Ledger`,
+      icon: <FileSearchIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "scholar.toggle",
+      run: async () => {
+        openScholar(previewPanelThreadRef);
+      },
+    });
+    if (scholarTarget?.threadKey === scopedThreadKey(previewPanelThreadRef)) {
+      for (const action of scholarTarget.actions) {
+        actionItems.push({
+          kind: "action",
+          value: `action:scholar:${action.key}`,
+          title: `${gt`Scholar Ledger`} · ${action.title}${action.key !== "/" && scholarTarget.title ? ` · ${scholarTarget.title}` : ""}`,
+          searchTerms: ["scholar", "note", action.title],
+          icon: <FileSearchIcon className={ITEM_ICON_CLASS} />,
+          run: async () => {
+            if (useScholarActions.getState().target === scholarTarget) action.run();
+          },
+        });
+      }
+    }
+  }
 
   actionItems.push({
     kind: "action",
@@ -2096,10 +2180,14 @@ function OpenCommandPaletteDialog(props: {
     kind: "action",
     value: "action:usage",
     searchTerms: ["usage", "use", "tokens", "cost", "spend", "limits", "stats", "analytics"],
-    title: gt`Open usage`,
+    title: pathname === "/usage" ? commandLabel("usage.open", messages) : gt`Open usage`,
     icon: <ChartNoAxesColumnIcon className={ITEM_ICON_CLASS} />,
     shortcutCommand: "usage.open",
     run: async () => {
+      if (pathname === "/usage") {
+        afterPaletteClose((target) => invokePaletteShortcut(target, "usage.open"));
+        return;
+      }
       await navigate({ to: "/usage" });
     },
   });
@@ -2234,7 +2322,75 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  actionItems.push(...settingsItems.filter((item) => item.shortcutCommand));
+  const scripts = currentProject ? resolveProjectScripts(projectSettings, currentProject) : [];
+  const scriptBindings = serverConfigs.get(scriptEnvironment)?.keybindings ?? [];
+  const paletteBindings = [
+    ...keybindings.filter((rule) => !projectScriptIdFromCommand(rule.command)),
+    ...scriptBindings.filter((rule) =>
+      scripts.some((script) => script.id === projectScriptIdFromCommand(rule.command)),
+    ),
+  ];
+  const shortcutContext = {
+    ...paletteShortcutContext(),
+    modelPickerOpen: pickerMounted && paletteShortcutContext().modelPickerOpen === true,
+    modalPage: isAppModalPage(pathname),
+    usagePageOpen: pathname === "/usage",
+    hasProject: currentProject !== undefined,
+    canToggleRead: currentThreadActionItems.some(
+      (item) =>
+        item.value === "thread-action:mark-unread" &&
+        !item.disabled &&
+        !activeThread?.source.latestRunQuiet,
+    ),
+    canUndo,
+    hasHistory,
+    pullRequestOpen,
+  };
+  for (const command of additionalPaletteCommands(
+    paletteBindings,
+    actionItems,
+    shortcutContext,
+    allThreadItems.length,
+    navigator.platform,
+  )) {
+    actionItems.push({
+      kind: "action",
+      value: `action:${command}`,
+      title: commandLabel(command, messages),
+      shortcutCommand: command,
+      keepOpen: command === "commandPalette.toggle",
+      searchTerms: [],
+      icon: <KeyboardIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        if (command === "commandPalette.toggle") {
+          dispatchCommandPalette({ _tag: "ToggleMode", mode: "command" });
+          return;
+        }
+        afterPaletteClose((target) => {
+          if (!invokePaletteShortcut(target, command)) {
+            toastManager.add({ type: "info", title: gt`Action unavailable` });
+          }
+        });
+      },
+    });
+  }
+  // The keybinding editor indexes every command under the same title as the action.
+  const commandSettings = new Set(
+    actionItems.flatMap((item) =>
+      item.shortcutCommand ? [`setting:${keybindingSearchAnchorId(item.shortcutCommand)}`] : [],
+    ),
+  );
+  const settingsSearchItems = settingsItems.filter(
+    (item) => !item.shortcutCommand && !commandSettings.has(item.value),
+  );
+  const rootGroups = buildRootGroups(
+    {
+      actionItems: actionItems.map((item) => withShortcutTerms(item, messages)),
+      recentThreadItems,
+    },
+    messages,
+  );
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
@@ -3787,7 +3943,7 @@ function OpenCommandPaletteDialog(props: {
           listRef={resultListRef}
           highlightedItemValue={highlightedItemValue}
           isActionsOnly={isActionsOnly}
-          keybindings={keybindings}
+          keybindings={paletteBindings}
           onExecuteItem={executeItem}
           {...(addProjectCloneFlow?.step === "repository"
             ? {

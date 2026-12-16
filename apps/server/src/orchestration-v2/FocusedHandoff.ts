@@ -7,7 +7,7 @@ import { ThreadManagementService } from "./ThreadManagementService.ts";
 
 const encodeContext = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-export function selectHandoffMessages(
+function selectHandoffMessages(
   messages: readonly { role: string; text: string; streaming: boolean }[],
   goal: string,
 ) {

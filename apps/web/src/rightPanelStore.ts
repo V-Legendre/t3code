@@ -20,6 +20,7 @@ import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
 const RIGHT_PANEL_KINDS = [
+  "scholar",
   "diff",
   "files",
   "file",
@@ -60,6 +61,7 @@ export type RightPanelSurface =
       splitDirection?: "horizontal" | "vertical";
     }
   | { id: "diff"; kind: "diff" }
+  | { id: "scholar"; kind: "scholar" }
   | {
       id: "files";
       kind: "files";
@@ -351,6 +353,8 @@ const singletonSurface = (
   >,
 ): RightPanelSurface => {
   switch (kind) {
+    case "scholar":
+      return { id: "scholar", kind };
     case "diff":
       return { id: "diff", kind };
     case "files":

@@ -2562,6 +2562,23 @@ export function createServerEnvironmentAtoms<R, E>(
           `${environmentId}:${input.instanceId}:${input.projectId}:${input.sessionId}`,
       },
     }),
+    scholarUpdate: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:scholar:update",
+      tag: WS_METHODS.scholarUpdate,
+      concurrency: {
+        mode: "singleFlight",
+        key: ({ environmentId, input }) => `${environmentId}:${input.id}`,
+      },
+    }),
+    scholarLibrary: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:scholar:library",
+      tag: WS_METHODS.scholarLibrary,
+      concurrency: {
+        mode: "singleFlight",
+        key: ({ environmentId, input }) =>
+          `${environmentId}:${input.shared ? "shared" : "personal"}:${input.id ?? ""}`,
+      },
+    }),
     listAcpRegistryProviders: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:acp-registry:list-providers",
       tag: WS_METHODS.serverListAcpRegistryProviders,

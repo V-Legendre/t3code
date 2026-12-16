@@ -3,6 +3,12 @@ import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools
 import type { Thread } from "../types";
 import { makeThreadFixture } from "../test-fixtures";
 import {
+  DEFAULT_RESOLVED_KEYBINDINGS,
+  compileResolvedKeybindingsConfig,
+  mergeWithDefaultKeybindings,
+} from "@t3tools/shared/keybindings";
+import { additionalPaletteCommands } from "./CommandPaletteShortcuts";
+import {
   buildProjectActionItems,
   buildThreadActionItems,
   filterCommandPaletteGroups,
@@ -12,6 +18,81 @@ import {
   reduceCommandPaletteSearchState,
   type CommandPaletteUiState,
 } from "./CommandPalette.logic";
+
+describe("palette shortcut parity", () => {
+  it("uses the opener's bindings, respects shadowing and never duplicates native actions", () => {
+    const context = {
+      isDesktop: true,
+      isWeb: false,
+      chatMounted: true,
+      composerMounted: true,
+      canOperateThread: true,
+      composerFocus: true,
+      editableFocus: true,
+      rightPanelOpen: true,
+      canShowDiff: true,
+      hasProject: true,
+      canOperateTerminal: true,
+    };
+    const commands = (bindings: typeof DEFAULT_RESOLVED_KEYBINDINGS, extra = {}) =>
+      additionalPaletteCommands(
+        bindings,
+        [
+          {
+            kind: "action",
+            value: "new",
+            title: "New",
+            icon: null,
+            searchTerms: [],
+            shortcutCommand: "chat.newLocal",
+          },
+        ],
+        { ...context, ...extra },
+        2,
+        "MacIntel",
+      );
+    const defaults = commands(DEFAULT_RESOLVED_KEYBINDINGS);
+    expect(defaults).toEqual(
+      expect.arrayContaining([
+        "rightPanel.new",
+        "composer.sendAndNextThread",
+        "thread.jump.2",
+        "terminal.toggle",
+        "thread.recent.next",
+      ]),
+    );
+    const custom = mergeWithDefaultKeybindings(
+      compileResolvedKeybindingsConfig([
+        { key: "ctrl+tab", command: "thread.recent.next", when: "false" },
+        { key: "ctrl+tab", command: "thread.next" },
+        { key: "mod+g b", command: "composer.branch", when: "isMac && composerFocus" },
+        { key: "mod+g c", command: "composer.branch", when: "isMac && composerFocus" },
+        { key: "mod+g c", command: "diff.toggle" },
+      ]),
+    );
+    const mapped = commands(custom, { rightPanelOpen: false, turnRunning: true });
+    expect(mapped).toEqual(
+      expect.arrayContaining([
+        "thread.next",
+        "composer.sendAlternate",
+        "diff.toggle",
+        "composer.branch",
+      ]),
+    );
+    expect(mapped.filter((command) => command === "composer.branch")).toHaveLength(1);
+    for (const command of [
+      "rightPanel.new",
+      "thread.recent.next",
+      "terminal.split",
+      "thread.jump.3",
+      "chat.newLocal",
+      "composer.sendAndNextThread",
+    ]) {
+      expect(mapped).not.toContain(command);
+    }
+    expect(commands(custom, { composerFocus: false })).not.toContain("composer.branch");
+  });
+});
 
 describe("reduceCommandPaletteUiState", () => {
   it("starts a new session when a shortcut replaces the active mode", () => {

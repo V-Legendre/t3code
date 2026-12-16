@@ -113,6 +113,7 @@ interface ChatShortcutsInput {
   readonly composerElement?: HTMLElement | null;
   readonly keybindings: ResolvedKeybindingsConfig;
   readonly scriptKeybindings: ResolvedKeybindingsConfig;
+  readonly paletteContext?: Readonly<Record<string, boolean>>;
   readonly getShortcutContext: (target: EventTarget | null) => ShortcutMatchContext & {
     readonly modelPickerOpen: boolean;
   };
@@ -135,9 +136,11 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
   const embedded = input.embedded === true;
   const view = useOwnerWindow();
   const composerElement = embedded ? (input.composerElement ?? null) : null;
-  const readSequenceContext = useEffectEvent((target: EventTarget | null) =>
-    input.enabled ? input.getShortcutContext(target) : undefined,
-  );
+  const readSequenceContext = useEffectEvent((target: EventTarget | null, palette?: boolean) => {
+    if (!input.enabled) return undefined;
+    const context = input.getShortcutContext(target);
+    return palette ? { ...context, ...input.paletteContext } : context;
+  });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the window's prefix listener needs the visible chat's when-clause context
   useEffect(() => {
     if (!embedded && input.enabled) return registerSequenceContext(view, readSequenceContext);

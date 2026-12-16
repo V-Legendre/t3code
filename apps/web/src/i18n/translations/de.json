@@ -1,4 +1,18 @@
 {
+  "277766b78fa1a98c": "Scholar Ledger",
+  "dac859f03d2eab0b": "Notizen suchen",
+  "65bed6d42a3464bd": "Vorherige Notiz",
+  "c05892adfa601091": "Nächste Notiz",
+  "f5ba2f4789987ae6": "Notiz öffnen",
+  "1f63a1430d50d1fb": "Notiz nicht verfügbar. Generierung auf dem Server prüfen.",
+  "be9a78eeba8edbae": "Geteilte Notizen konnten nicht geladen werden. Prüfe scholar shared --json auf dem Server.",
+  "6e89b344cabd0e02": "Scholar Ledger nicht verfügbar. Auf dem Server scholar list --json prüfen.",
+  "7e3c8b7ced18a99f": "Ursprünglicher Thread",
+  "47d07cf021f6c718": "Veröffentlichung vorbereiten",
+  "e7565d35f26d8eed": "Rücknahme der Veröffentlichung vorbereiten",
+  "5b7a10450b9b39b8": "Keine Ergebnisse",
+  "bbbd136830f44c8a": "Noch keine Notizen",
+  "f2271f7fc4d77b6b": "Lokal geteilt",
   "a412efdadf33bfca": "Dieses Modell unterstützt Audio. Du kannst Originalaudio in den Spracheinstellungen aktivieren.",
   "86e2b95d33827ca8": "Spracheinstellungen",
   "fb3692e31c480e22": "Audio aufnehmen",
@@ -11619,9 +11633,13 @@
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "fc03ea4f0b8998b7": "Wie /side",
   "cdba0f49a3696806": "Eine neue Sitzung starten; frühere Nachrichten bleiben sichtbar",
+  "4dd46c85c45d14dd": ["Scholar Ledger · ", ["id"]],
   "5b64e8bec77304dd": "Anbieterbefehl ausführen",
   "e9be2b28ba668425": [["scope"], "-Skill"],
   "574819fc38a37ad1": "Anbieter-Skill ausführen",
+  "0b50fb58765b8c47": "Persönliche Notizen konnten nicht geladen werden.",
+  "7882b1f8adcbd7cd": "Persönliche Notizen werden geladen…",
+  "f8da9a5400d27939": "Keine passenden persönlichen Notizen.",
   "aa0675d23935cd93": "Für dieses Projekt sind keine Pull Requests verfügbar.",
   "610ce77f05bd78b8": "Die Pull Requests dieses Projekts konnten nicht gelesen werden.",
   "a43cf2a1a5360b1d": ["Kein Pull Request passt zu ", ["query"], "."],
@@ -12358,6 +12376,14 @@
   "b4a42c255cfd77b7": "Hinweistext",
   "e17631514b1249e7": "Senden",
   "abf353ad9fc0ef97": "Unbekannt",
+  "5d70d8f4b4a9f151": "Notizen",
+  "512c0fd8ae5f4b68": "Archiv",
+  "4fb7ff89f6c5f46c": "Papierkorb",
+  "8d568a8439e31cbb": [
+    "„",
+    ["title"],
+    "“ in den persönlichen Papierkorb legen? Veröffentlichte Kopien bleiben online."
+  ],
   "0765135698602fa1": "Breitengrad",
   "36a71e4aa21e0b7a": "Längengrad",
   "90487122b9954f87": "Standortvorlage",
@@ -13759,7 +13785,17 @@
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "3e42814d5a07cf27": "Verknüpfen",
   "2fa87a620c5db1e0": "Pull Request verknüpfen",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " möchte mergen in ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0132728080519974": [
     [
@@ -15331,7 +15367,14 @@
   "90084d8fffa782d8": "Von dir verknüpft",
   "d7ed527e069220cf": "Aus diesem Thread erstellt",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
-  "a3d03da7c8b9912e": ["verknüpft", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "edd5611a96a67013": "Verworfen",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
@@ -15360,10 +15403,24 @@
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " verknüpft"], "other": [["count"], " verknüpft"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " offen"], "other": [["count"], " offen"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
   "15a560968264b0ed": "Öffnen",
@@ -16059,7 +16116,16 @@
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",
@@ -16824,6 +16890,7 @@
   "73dca59d0f6bef83": "fehlgeschlagen",
   "fb297f2e39e7f83f": "In jeder ausgewählten Umgebung verbunden oder lokal bereits verfügbar.",
   "cbc8c349c33c0b8b": "Mehr",
+  "120eb06b162f0b8e": "Dieser Thread",
   "53a7e2c8c19a08f3": "Entfernen",
   "a111e8475a8d7c76": "Lokale Simulatoren",
   "636d82a780b3cda2": "Simulatoren und Emulatoren, die auf dem jeweiligen Rechner der Umgebung installiert sind.",
@@ -18082,6 +18149,8 @@
   "107ff5d9c23c6c12": "Anheften",
   "d2c450be66287f70": "Angeheftete Projekte stehen in der Projektauswahl oben.",
   "3da73251e71a30f9": "Archivieren",
+  "38cff4f1fa314e4a": "Wiederherstellen",
+  "c7c8eb6f4bc36daa": "In den Papierkorb legen",
   "cae1a7e34f4bb4f7": "In der Projektauswahl ausgeblendet. Threads und Dateien bleiben erhalten.",
   "ae211d5b43d0bd29": "Blendet das Projekt in der Projektauswahl aus. Threads und Dateien bleiben erhalten.",
   "40149cfc72f02040": "Projekt konnte nicht archiviert werden",
@@ -18969,6 +19038,7 @@
   "96f46fc6fb6f61f4": [["label"], " bearbeiten"],
   "a6163bffd6001d73": "1Password-Anbieter hinzufügen",
   "bb3d45845cb2f870": "Persönlich",
+  "cc059f86f0920d11": "Geteilt",
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "8fce5b783b71ed3f": [
     "Anbietervariablen auf ",

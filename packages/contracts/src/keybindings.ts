@@ -101,6 +101,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "pullRequest.copyNumber",
   "pullRequest.openList",
   "diff.toggle",
+  "scholar.toggle",
   "preview.toggle",
   "preview.refresh",
   "preview.focusUrl",

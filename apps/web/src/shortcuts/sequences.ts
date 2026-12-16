@@ -10,7 +10,10 @@ import { matchesWhenClause, type ShortcutMatchContext } from "../keybindings";
 import { isEditableFocused } from "../lib/editableFocus";
 import { canRunWorkspaceAction } from "./actionFocus";
 
-type ReadContext = (target: EventTarget | null) => ShortcutMatchContext | undefined;
+type ReadContext = (
+  target: EventTarget | null,
+  palette?: boolean,
+) => ShortcutMatchContext | undefined;
 const chatContexts = new WeakMap<Window, ReadContext>();
 
 export function registerSequenceContext(view: Window, read: ReadContext) {
@@ -18,6 +21,10 @@ export function registerSequenceContext(view: Window, read: ReadContext) {
   return () => {
     if (chatContexts.get(view) === read) chatContexts.delete(view);
   };
+}
+
+export function readPaletteChatContext(view: Window, target: EventTarget | null) {
+  return chatContexts.get(view)?.(target, true);
 }
 
 export interface SequenceHint {

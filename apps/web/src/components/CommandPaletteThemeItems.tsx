@@ -131,7 +131,6 @@ export function useCommandPaletteThemeItems() {
     title: gt`Change appearance`,
     icon: <MonitorIcon className={ITEM_ICON_CLASS} />,
     addonIcon: <MonitorIcon className={ADDON_ICON_CLASS} />,
-    shortcutCommand: "appearance.cycle",
     groups: [
       {
         value: "appearance",

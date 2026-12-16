@@ -225,11 +225,47 @@ function matchesCommandShortcut(
   );
 }
 
+// Palette invocations go through the same capture, widget and bubble handlers as chords.
+// Never replay a physical key: another scope could bind it to a different command.
+const paletteCommands = new WeakMap<ShortcutEventLike, KeybindingCommand>();
+
+export function invokePaletteShortcut(target: HTMLElement, command: KeybindingCommand) {
+  const init = {
+    key: "Palette command",
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    view: window,
+  };
+  const event = new KeyboardEvent("keydown", init);
+  paletteCommands.set(event, command);
+  target.dispatchEvent(event);
+  if (command === "composer.dictation") target.dispatchEvent(new KeyboardEvent("keyup", init));
+  return event.defaultPrevented;
+}
+
 export function resolveShortcutCommand(
   event: ShortcutEventLike,
   keybindings: ResolvedKeybindingsConfig,
   options?: ShortcutResolveOptions,
 ): KeybindingCommand | null {
+  const named = paletteCommands.get(event);
+  if (named !== undefined) {
+    if (options?.matchCommand && !options.matchCommand(named)) return null;
+    const context = resolveContext({
+      ...options,
+      context: {
+        editableFocus: isEditableFocused(event.target),
+        ...options?.context,
+        ...options?.readContext?.(),
+      },
+    });
+    return keybindings.some(
+      (rule) => rule.command === named && matchesWhenClause(rule.whenAst, context),
+    )
+      ? named
+      : null;
+  }
   const isDottedI = event.key.toLowerCase() === "i\u0307";
   // An exact match the caller does not handle must still block the dotted-I fallback.
   const match = (fallback: boolean, filter: boolean) =>
