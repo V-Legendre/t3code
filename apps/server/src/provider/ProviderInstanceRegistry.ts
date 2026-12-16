@@ -313,8 +313,8 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
         displayName: entry.displayName ?? PROVIDER_DISPLAY_NAMES[entry.driver],
         accentColor: entry.accentColor,
         reason:
-          entry.driver === "grok"
-            ? "The legacy Grok Build ACP integration was retired. You can read existing threads and start new work with Grok Build."
+          entry.driver === "grok" || entry.driver === "cursor"
+            ? "Grok Build is unavailable in Merlin. You can still read existing threads."
             : `Driver '${entry.driver}' is not registered in this build.`,
       }),
     };

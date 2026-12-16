@@ -4,6 +4,7 @@ import {
   CodexSettings,
   defaultInstanceIdForDriver,
   disallowedProviderMessage,
+  PROVIDER_DISPLAY_NAMES,
   type ManagedProviderInstance,
   type ManagedProviderLimits,
   type ManagedPolicySummary,
@@ -16,7 +17,6 @@ import {
   type ServerSettings,
 } from "@t3tools/contracts";
 import { acpRegistryClient } from "@t3tools/provider-acp-registry/client";
-import { cursorClient } from "@t3tools/provider-cursor/client";
 import { fxClient } from "@t3tools/provider-fx/client";
 import { kiroClient } from "@t3tools/provider-kiro/client";
 import { museClient } from "@t3tools/provider-muse/client";
@@ -42,7 +42,6 @@ const known = (
   ] as const;
 
 const PACKAGED_CLIENTS: ReadonlyArray<ProviderClientDefinition> = [
-  cursorClient,
   fxClient,
   kiroClient,
   museClient,
@@ -65,7 +64,9 @@ const PIN_BYPASS_FIELDS: ReadonlyMap<
   [ProviderDriverKind.make("opencode"), { serverUrl: "" }],
 ]);
 
-/** Drivers this build knows, by the names users see; a policy naming any other is refused. */
+// Older policies may name retired drivers. Keep their allowlists restrictive and ignore stale pins.
+export const retiredPolicyDrivers: ReadonlySet<string> = new Set(["grok", "cursor"]);
+
 const KNOWN_DRIVERS: ReadonlyMap<ProviderDriverKind, KnownDriver> = new Map([
   known("codex", "Codex", CodexSettings),
   known("claudeAgent", "Claude", ClaudeSettings),
@@ -134,7 +135,8 @@ export const unmanagedProviders: ManagedProviders = {
   lockedInstanceFields: {},
 };
 
-const labelFor = (driver: ProviderDriverKind) => KNOWN_DRIVERS.get(driver)?.label ?? driver;
+const labelFor = (driver: ProviderDriverKind) =>
+  KNOWN_DRIVERS.get(driver)?.label ?? PROVIDER_DISPLAY_NAMES[driver] ?? driver;
 
 /** Why the policy clients were told about keeps `driver` from running, or undefined when it may run. */
 export const disallowedDriverReason = (
@@ -310,14 +312,13 @@ export function makeManagedProviders(
   // Windows reads a variable name without regard to case, so there a lock covers every spelling.
   const variableKey = (name: string) => (platform === "win32" ? name.toUpperCase() : name);
   for (const driver of limits.allowedDrivers ?? []) {
-    if (driver !== "grok" && !KNOWN_DRIVERS.has(driver)) {
+    if (!retiredPolicyDrivers.has(driver) && !KNOWN_DRIVERS.has(driver)) {
       return { _tag: "Invalid", reason: `"${driver}" in allowedDrivers is not a known provider` };
     }
   }
   const pins = new Map<ProviderDriverKind, ManagedProviderInstance>();
   for (const [rawDriver, pin] of Object.entries(limits.instances ?? {})) {
-    // A policy from before the ACP driver was retired must still enforce its allowlist.
-    if (rawDriver === "grok") continue;
+    if (retiredPolicyDrivers.has(rawDriver)) continue;
     const driver = ProviderDriverKind.make(rawDriver);
     const known = KNOWN_DRIVERS.get(driver);
     if (known === undefined) {

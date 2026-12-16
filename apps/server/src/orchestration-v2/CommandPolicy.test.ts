@@ -15,7 +15,6 @@ import * as Effect from "effect/Effect";
 
 import { ClaudeProviderCapabilities } from "./Adapters/ClaudeAdapter.ts";
 import { CodexProviderCapabilities } from "./Adapters/CodexAdapter.ts";
-import { CursorProviderCapabilities } from "@t3tools/provider-cursor/testing";
 import * as CommandPolicy from "./CommandPolicy.ts";
 
 const commandId = CommandId.make("command-policy-test");
@@ -273,7 +272,10 @@ layer("CommandPolicyV2", (it) => {
         commandId,
         threadId,
         providerInstanceId: ProviderInstanceId.make("cursor"),
-        capabilities: CursorProviderCapabilities,
+        capabilities: {
+          ...baseCapabilities,
+          threads: { ...baseCapabilities.threads, canForkThread: false },
+        },
         sameProvider: true,
         hasStrongNativeSource: true,
         hasNativeTurnBoundary: false,

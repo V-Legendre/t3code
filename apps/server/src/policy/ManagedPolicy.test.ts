@@ -388,10 +388,25 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
         },
       });
       assert.equal(
-        disallowedDriverReason(policy.summary, ProviderDriverKind.make("cursor")),
-        "Example Corp's policy does not allow the Grok Build provider.",
+        disallowedDriverReason(policy.summary, ProviderDriverKind.make("kiro")),
+        "Example Corp's policy does not allow the Kiro provider.",
       );
       assert.isUndefined(disallowedDriverReason(policy.summary, ProviderDriverKind.make("codex")));
+
+      const legacy = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: {
+            providers: {
+              allowedDrivers: ["cursor"],
+              instances: { cursor: { locked: true, binaryPath: "/opt/cursor" } },
+            },
+          },
+        }),
+      );
+      assert.isFalse(legacy.providers.isDriverAllowed(ProviderDriverKind.make("codex")));
+      assert.deepEqual(legacy.providers.lockedInstanceFields, {});
     }),
   );
 

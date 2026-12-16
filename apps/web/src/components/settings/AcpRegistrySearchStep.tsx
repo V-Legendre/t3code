@@ -39,9 +39,11 @@ function errorMessage(error: unknown, m: M): string {
 }
 
 const ACP_REGISTRY_SEARCH_DEBOUNCE_MS = 300;
-const FIRST_CLASS_REGISTRY_AGENT_IDS = new Set(
-  providerClients.definitions.flatMap((definition) => definition.acpRegistryAgentIds ?? []),
-);
+const FIRST_CLASS_REGISTRY_AGENT_IDS = new Set([
+  "cursor",
+  "grok-build",
+  ...providerClients.definitions.flatMap((definition) => definition.acpRegistryAgentIds ?? []),
+]);
 
 function applyAcpRegistryPrepareResult(
   agent: AcpRegistrySearchAgent,
