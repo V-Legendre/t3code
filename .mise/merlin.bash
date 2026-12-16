@@ -28,6 +28,15 @@ if [[ $1 == sync ]]; then
 fi
 
 [[ $(uname -sm) == "Darwin arm64" ]] || die "macOS ARM64 requis."
+identity=-
+if [[ $1 == update && ${MERLIN_SIGNING_IDENTITY+x} ]]; then
+  identity=$MERLIN_SIGNING_IDENTITY
+  [[ $identity =~ ^[[:xdigit:]]{40}$ ]] ||
+    die "MERLIN_SIGNING_IDENTITY : empreinte SHA-1 attendue (40 caractères hexadécimaux)."
+  security find-identity -v -p codesigning |
+    awk -v sha="$identity" '$1 ~ /^[0-9]+\)$/ && toupper($2) == toupper(sha) { found=1 } END { exit !found }' ||
+    die "Identité de signature Merlin absente ou invalide : $identity"
+fi
 app=/Applications/Merlin.app
 data="$HOME/.merlin/userdata"
 support="$HOME/Library/Application Support/Merlin"
@@ -126,7 +135,7 @@ case $1 in
     ditto "$mount/Merlin.app" "$work/Merlin.app"
     hdiutil detach "$mount"
     mount=
-    codesign --force --deep --sign - "$work/Merlin.app"
+    codesign --force --deep --sign "$identity" "$work/Merlin.app"
     verify "$work/Merlin.app"
     backup
     ;;
